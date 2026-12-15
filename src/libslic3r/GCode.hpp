@@ -329,6 +329,13 @@ public:
     // bare M572 there applies to whatever tool is selected and errors when none is. That is
     // what every non-IMEX caller wants, and what imex_pem_tool_for() returns off IMEX.
     std::string     set_filament_pressure_advance(unsigned int filament_id, int tool = -1);
+    // Orca: G-code that brings the middle and top zones of a pellet extruder to the temperatures of the filament.
+    // Empty when the zones already have these targets.
+    std::string     set_pellet_zones(unsigned int filament_id, bool first_layer, bool wait = false);
+    std::string     turn_off_pellet_zones();
+    // Orca: RepRapFirmware takes the temperatures of all heaters of a tool in one command, so without a custom
+    // "Pellet zones G-code" the G-code writer adds the zones to every nozzle temperature it sets.
+    bool            pellet_zones_with_nozzle() const;
     bool is_BBL_Printer();
     WipeTowerType wipe_tower_type();
 
@@ -1031,6 +1038,16 @@ protected:
     void print_machine_envelope(GCodeOutputStream& file, Print& print);
     void _print_first_layer_bed_temperature(GCodeOutputStream &file, Print &print, const std::string &gcode, unsigned int first_printing_extruder_id, bool wait);
     void _print_first_layer_extruder_temperatures(GCodeOutputStream &file, Print &print, const std::string &gcode, unsigned int first_printing_extruder_id, bool wait);
+
+    // Orca: targets last sent to the middle and top zones of each pellet extruder.
+    struct PelletZoneTargets
+    {
+        int  middle{0};
+        int  top{0};
+        bool operator==(const PelletZoneTargets &rhs) const { return middle == rhs.middle && top == rhs.top; }
+    };
+    std::map<unsigned int, PelletZoneTargets> m_pellet_zone_targets;
+    std::string pellet_zones_gcode(unsigned int filament_id, const PelletZoneTargets &targets, bool wait);
     // On the first printing layer. This flag triggers first layer speeds.
     //BBS
     bool    on_first_layer() const { return m_layer != nullptr && m_layer->id() == 0 && abs(m_layer->bottom_z()) < EPSILON; }

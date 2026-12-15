@@ -6540,7 +6540,18 @@ void GCodeProcessor::process_G10(const GCodeReader::GCodeLine& line)
     if (m_flavor == gcfRepRapFirmware &&
         (line.has('P') || line.has('R') || line.has('S') || line.has('L') || line.has_x() || line.has_y() || line.has_z())) {
         float new_temp;
-        if (line.has_value('S', new_temp)) {
+        bool  has_temp = line.has_value('S', new_temp);
+        // Orca: one temperature per heater of the tool (S180:215:220). The nozzle is the last zone of a pellet extruder.
+        if (int zones[3]; !has_temp && line.has('S')) {
+            const std::string_view raw(line.raw());
+            const size_t           pos = raw.find(" S");
+            if (pos != std::string_view::npos) {
+                const int count = std::sscanf(line.raw().c_str() + pos, " S%d:%d:%d", &zones[0], &zones[1], &zones[2]);
+                if ((has_temp = count > 0))
+                    new_temp = (float) zones[count - 1];
+            }
+        }
+        if (has_temp) {
             float tool;
             const int filament_id = line.has_value('P', tool) ? static_cast<int>(tool) : get_filament_id();
             // Orca: RRF turns a heater off with a negative temperature

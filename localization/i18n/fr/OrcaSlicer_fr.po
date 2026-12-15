@@ -18504,6 +18504,126 @@ msgstr ""
 "\n"
 "Remarque : le fichier G-code ne contiendra plus les réglages du logiciel de découpe, sa réimportation dans OrcaSlicer ne restaurera donc pas la configuration."
 
+# AI Translated
+msgid "Pellet heating zones"
+msgstr "Zones de chauffe (pellets)"
+
+# AI Translated
+msgid ""
+"Number of independently heated zones of the pellet extruder, the nozzle included.\n"
+"\n"
+"1: nozzle only.\n"
+"2: nozzle and top zone.\n"
+"3: nozzle, middle zone and top zone.\n"
+"\n"
+"The temperatures of the zones are set in the filament settings. With the RepRapFirmware G-code flavor, they are sent together with the nozzle temperature, in the order top, middle, nozzle. The heaters of the tool must be defined in the same order, for example M563 P0 D0 H1:2:3. With other flavors, they are sent by the \"Pellet zones G-code\" of the printer settings."
+msgstr ""
+"Nombre de zones de l’extrudeur à pellets chauffées indépendamment, buse comprise.\n"
+"\n"
+"1 : buse seule.\n"
+"2 : buse et zone haute (Top).\n"
+"3 : buse, zone intermédiaire (Middle) et zone haute (Top).\n"
+"\n"
+"Les températures des zones se règlent dans les paramètres du filament. Avec le type de G-code RepRapFirmware, elles sont envoyées en même temps que la température de la buse, dans l’ordre Top, Middle, Nozzle. Les chauffes de l’outil doivent être définies dans le même ordre, par exemple M563 P0 D0 H1:2:3. Avec les autres types, elles sont envoyées par le « G-code des zones de chauffe » des paramètres de l’imprimante."
+
+# AI Translated
+msgid "First layer middle zone temperature"
+msgstr "Température de la zone intermédiaire pour la première couche"
+
+# AI Translated
+msgid "Middle zone temperature"
+msgstr "Température de la zone intermédiaire"
+
+# AI Translated
+msgid "Temperature of the middle zone of the pellet extruder for the first layer. A value of 0 leaves the heater of this zone off."
+msgstr "Température de la zone intermédiaire de l’extrudeur à pellets pour la première couche. La valeur 0 laisse cette zone éteinte."
+
+# AI Translated
+msgid "Temperature of the middle zone of the pellet extruder after the first layer. A value of 0 leaves the heater of this zone off."
+msgstr "Température de la zone intermédiaire de l’extrudeur à pellets après la première couche. La valeur 0 laisse cette zone éteinte."
+
+# AI Translated
+msgid "Middle zone target temperature"
+msgstr "Température cible de la zone intermédiaire"
+
+# AI Translated
+msgid "Temperature to set for the middle zone of the pellet extruder. 0 turns the heater off."
+msgstr "Température à régler pour la zone intermédiaire de l’extrudeur à pellets. 0 éteint la chauffe."
+
+# AI Translated
+msgid "Middle zone"
+msgstr "Zone intermédiaire (Middle)"
+
+# AI Translated
+msgid "First layer top zone temperature"
+msgstr "Température de la zone haute pour la première couche"
+
+# AI Translated
+msgid "Top zone temperature"
+msgstr "Température de la zone haute"
+
+# AI Translated
+msgid "Temperature of the top zone of the pellet extruder for the first layer. A value of 0 leaves the heater of this zone off."
+msgstr "Température de la zone haute de l’extrudeur à pellets pour la première couche. La valeur 0 laisse cette zone éteinte."
+
+# AI Translated
+msgid "Temperature of the top zone of the pellet extruder after the first layer. A value of 0 leaves the heater of this zone off."
+msgstr "Température de la zone haute de l’extrudeur à pellets après la première couche. La valeur 0 laisse cette zone éteinte."
+
+# AI Translated
+msgid "Top zone target temperature"
+msgstr "Température cible de la zone haute"
+
+# AI Translated
+msgid "Temperature to set for the top zone of the pellet extruder. 0 turns the heater off."
+msgstr "Température à régler pour la zone haute de l’extrudeur à pellets. 0 éteint la chauffe."
+
+# AI Translated
+msgid "Top zone"
+msgstr "Zone haute (Top)"
+
+# AI Translated
+msgid "Pellet zones G-code"
+msgstr "G-code des zones de chauffe"
+
+# AI Translated
+msgid ""
+"This G-code sets the temperatures of the middle and top zones of a pellet extruder. It is inserted before the machine start G-code, whenever a zone temperature changes, and after the machine end G-code with temperatures of 0 to turn the heaters off.\n"
+"\n"
+"It can stay empty with the RepRapFirmware G-code flavor, where the temperatures of all zones are then sent together with the nozzle temperature."
+msgstr ""
+"Ce G-code règle les températures des zones intermédiaire et haute d’un extrudeur à pellets. Il est inséré avant le G-code de démarrage de la machine, à chaque changement de température d’une zone, puis après le G-code de fin avec des températures à 0 pour éteindre les chauffes.\n"
+"\n"
+"Il peut rester vide avec le type de G-code RepRapFirmware : les températures de toutes les zones sont alors envoyées avec celle de la buse."
+
+# AI Translated
+msgid "Wait for pellet zones"
+msgstr "Attendre les zones de chauffe"
+
+# AI Translated
+msgid "True before the machine start G-code, where the printer should wait for the zones to heat up. False during and after the print."
+msgstr "Vrai avant le G-code de démarrage, où l’imprimante doit attendre que les zones soient chaudes. Faux pendant et après l’impression."
+
+# AI Translated
+msgid "Temperature of the middle zone of the pellet extruder"
+msgstr "Température de la zone intermédiaire (Middle) de l’extrudeur à pellets"
+
+# AI Translated
+msgid "Temperature of the top zone of the pellet extruder, where the pellets enter the screw"
+msgstr "Température de la zone haute (Top) de l’extrudeur à pellets, là où les granulés entrent dans la vis"
+
+# AI Translated
+msgid "Increase the number of pellet heating zones in the printer profile to use this setting."
+msgstr "Augmentez le nombre de zones de chauffe dans le profil de l’imprimante pour utiliser ce réglage."
+
+# AI Translated
+msgid "Enable the pellet printer option to use this setting."
+msgstr "Activez l’option « Imprimante à pellets » pour utiliser ce réglage."
+
+# AI Translated
+msgid "Set more than one pellet heating zone in the basic information of the printer to use this setting."
+msgstr "Définissez plus d’une zone de chauffe dans les informations de base de l’imprimante pour utiliser ce réglage."
+
 msgid "Pellet Modded Printer"
 msgstr "Imprimante à pellets"
 

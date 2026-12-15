@@ -389,6 +389,13 @@ bool Print::invalidate_state_by_config_options(const ConfigOptionResolver & /* n
         // Orca
         "chamber_temperature",
         "chamber_minimal_temperature",
+        "pellet_modded_printer",
+        "pellet_heating_zones",
+        "pellet_middle_temperature_initial_layer",
+        "pellet_middle_temperature",
+        "pellet_top_temperature_initial_layer",
+        "pellet_top_temperature",
+        "pellet_zones_gcode",
         "thumbnails",
         "thumbnails_format",
         "center_of_surface_pattern",

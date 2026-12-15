@@ -5066,6 +5066,22 @@ void PrintConfigDef::init_fff_params()
     def->mode    = comSimple;
     def->set_default_value(new ConfigOptionBool(false));
 
+    // Orca: pellet extruders heat the barrel in several zones. The nozzle zone is always nozzle_temperature.
+    def          = this->add("pellet_heating_zones", coInt);
+    def->label   = L("Pellet heating zones");
+    def->tooltip = L("Number of independently heated zones of the pellet extruder, the nozzle included.\n\n"
+                     "1: nozzle only.\n"
+                     "2: nozzle and top zone.\n"
+                     "3: nozzle, middle zone and top zone.\n\n"
+                     "The temperatures of the zones are set in the filament settings. With the RepRapFirmware G-code "
+                     "flavor, they are sent together with the nozzle temperature, in the order top, middle, nozzle. The heaters of "
+                     "the tool must be defined in the same order, for example M563 P0 D0 H1:2:3. With other flavors, they are sent "
+                     "by the \"Pellet zones G-code\" of the printer settings.");
+    def->min     = 1;
+    def->max     = 3;
+    def->mode    = comSimple;
+    def->set_default_value(new ConfigOptionInt(1));
+
     def = this->add("support_multi_bed_types", coBool);
     def->label = L("Support multi bed types");
     def->tooltip = L("Enable this option if you want to use multiple bed types.");
@@ -5716,6 +5732,19 @@ void PrintConfigDef::init_fff_params()
     def->height = 12;
     def->mode = comAdvanced;
     def->set_default_value(new ConfigOptionString());
+
+    def = this->add("pellet_zones_gcode", coString);
+    def->label = L("Pellet zones G-code");
+    def->tooltip = L("This G-code sets the temperatures of the middle and top zones of a pellet extruder. It is inserted "
+                     "before the machine start G-code, whenever a zone temperature changes, and after the machine end G-code "
+                     "with temperatures of 0 to turn the heaters off.\n\n"
+                     "It can stay empty with the RepRapFirmware G-code flavor, where the temperatures of all zones are then sent "
+                     "together with the nozzle temperature.");
+    def->multiline = true;
+    def->full_width = true;
+    def->height = 12;
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionString(""));
 
     def = this->add("template_custom_gcode", coString);
     def->label = L("Custom G-code");
@@ -8453,6 +8482,42 @@ void PrintConfigDef::init_fff_params()
                      "the value to your custom G-code. It should not exceed the \"Target\" chamber temperature.");
     def->sidetext = L(u8"\u2103" /* °C */);	// degrees Celsius, CIS languages need translation
     def->full_label = L("Chamber minimal temperature");
+    def->min = 0;
+    def->max = max_temp;
+    def->set_default_value(new ConfigOptionInts{0});
+
+    def = this->add("pellet_middle_temperature_initial_layer", coInts);
+    def->label = L("First layer");
+    def->full_label = L("First layer middle zone temperature");
+    def->tooltip = L("Temperature of the middle zone of the pellet extruder for the first layer. A value of 0 leaves the heater of this zone off.");
+    def->sidetext = L(u8"\u2103" /* °C */);	// degrees Celsius, CIS languages need translation
+    def->min = 0;
+    def->max = max_temp;
+    def->set_default_value(new ConfigOptionInts{0});
+
+    def = this->add("pellet_middle_temperature", coInts);
+    def->label = L("Other layers");
+    def->full_label = L("Middle zone temperature");
+    def->tooltip = L("Temperature of the middle zone of the pellet extruder after the first layer. A value of 0 leaves the heater of this zone off.");
+    def->sidetext = L(u8"\u2103" /* °C */);	// degrees Celsius, CIS languages need translation
+    def->min = 0;
+    def->max = max_temp;
+    def->set_default_value(new ConfigOptionInts{0});
+
+    def = this->add("pellet_top_temperature_initial_layer", coInts);
+    def->label = L("First layer");
+    def->full_label = L("First layer top zone temperature");
+    def->tooltip = L("Temperature of the top zone of the pellet extruder for the first layer. A value of 0 leaves the heater of this zone off.");
+    def->sidetext = L(u8"\u2103" /* °C */);	// degrees Celsius, CIS languages need translation
+    def->min = 0;
+    def->max = max_temp;
+    def->set_default_value(new ConfigOptionInts{0});
+
+    def = this->add("pellet_top_temperature", coInts);
+    def->label = L("Other layers");
+    def->full_label = L("Top zone temperature");
+    def->tooltip = L("Temperature of the top zone of the pellet extruder after the first layer. A value of 0 leaves the heater of this zone off.");
+    def->sidetext = L(u8"\u2103" /* °C */);	// degrees Celsius, CIS languages need translation
     def->min = 0;
     def->max = max_temp;
     def->set_default_value(new ConfigOptionInts{0});
@@ -14104,6 +14169,8 @@ static std::map<t_custom_gcode_key, t_config_option_keys> s_CustomGcodeSpecificP
     {"printing_by_object_gcode",    {}},
     {"machine_pause_gcode",         {}},
     {"template_custom_gcode",       {}},
+    {"pellet_zones_gcode",          {"layer_num", "filament_extruder_id", "pellet_middle_target", "pellet_top_target",
+                                      "pellet_zones_wait"}},
     // Filament G-code
     {"filament_start_gcode",        {"layer_num", "layer_z", "max_layer_z", "filament_extruder_id",
                                       "current_filament_id", "current_extruder_id", "current_nozzle_id",
@@ -14238,6 +14305,11 @@ CustomGcodeSpecificConfigDef::CustomGcodeSpecificConfigDef()
     new_def("nozzle_temperature", coInts, L("Nozzle temperature"), L("Nozzle temperatures indexed by filament."));
     new_def("first_layer_temperature", coInts, L("First layer temperature"), L("First-layer nozzle temperatures indexed by filament."));
     new_def("nozzle_temperature_initial_layer", coInts, L("First layer nozzle temperature"), L("First-layer nozzle temperatures indexed by filament."));
+
+// pellet_zones_gcode
+    new_def("pellet_middle_target", coInt, L("Middle zone target temperature"), L("Temperature to set for the middle zone of the pellet extruder. 0 turns the heater off."));
+    new_def("pellet_top_target", coInt, L("Top zone target temperature"), L("Temperature to set for the top zone of the pellet extruder. 0 turns the heater off."));
+    new_def("pellet_zones_wait", coBool, L("Wait for pellet zones"), L("True before the machine start G-code, where the printer should wait for the zones to heat up. False during and after the print."));
 
 // change_extrusion_role_gcode
     // The whole tooltip is one literal so that the GUI can look it up in the catalog.
