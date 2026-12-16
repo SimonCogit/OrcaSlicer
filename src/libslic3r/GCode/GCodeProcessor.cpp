@@ -4872,6 +4872,30 @@ void GCodeProcessor::process_G29(const GCodeReader::GCodeLine& line)
 
 void GCodeProcessor::process_G10(const GCodeReader::GCodeLine& line)
 {
+    // Orca: on RepRapFirmware, G10 with parameters sets the tool offsets and temperatures. Only a bare G10 retracts.
+    if (m_flavor == gcfRepRapFirmware &&
+        (line.has('P') || line.has('R') || line.has('S') || line.has('L') || line.has_x() || line.has_y() || line.has_z())) {
+        float new_temp;
+        bool  has_temp = line.has_value('S', new_temp);
+        // One temperature per heater of the tool (S180:215:220). The nozzle is the last zone of a pellet extruder.
+        if (int zones[3]; !has_temp && line.has('S')) {
+            const std::string_view raw(line.raw());
+            const size_t           pos = raw.find(" S");
+            if (pos != std::string_view::npos) {
+                const int count = std::sscanf(line.raw().c_str() + pos, " S%d:%d:%d", &zones[0], &zones[1], &zones[2]);
+                if ((has_temp = count > 0))
+                    new_temp = (float) zones[count - 1];
+            }
+        }
+        if (has_temp) {
+            float        tool;
+            const size_t id = line.has_value('P', tool) ? (size_t) std::max(tool, 0.f) : (size_t) get_filament_id();
+            if (id < m_extruder_temps.size())
+                m_extruder_temps[id] = new_temp;
+        }
+        return;
+    }
+
     // Emulate G1 retract, decrement G1 count as it's will be incremented in process_G1, but it's fake G1
     GCodeReader::GCodeLine g10;
     g10.set(Axis::E, -this->m_parser.config().retraction_length.get_at(m_extruder_id));

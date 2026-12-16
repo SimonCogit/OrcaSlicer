@@ -3979,6 +3979,17 @@ void TabFilament::build()
         };
 
         optgroup = page->new_optgroup(L("Print temperature"), L"param_extruder_temp");
+        // Orca: additional heating zones of pellet extruders, from the hopper down to the nozzle
+        line = { L("Top zone"), L("Temperature of the top zone of the pellet extruder, where the pellets enter the screw") };
+        line.append_option(optgroup->get_option("pellet_top_temperature_initial_layer"));
+        line.append_option(optgroup->get_option("pellet_top_temperature"));
+        optgroup->append_line(line);
+
+        line = { L("Middle zone"), L("Temperature of the middle zone of the pellet extruder") };
+        line.append_option(optgroup->get_option("pellet_middle_temperature_initial_layer"));
+        line.append_option(optgroup->get_option("pellet_middle_temperature"));
+        optgroup->append_line(line);
+
         line = { L("Nozzle"), L("Nozzle temperature when printing") };
         line.label_path = "material_temperatures#nozzle";
         line.append_option(optgroup->get_option("nozzle_temperature_initial_layer", 0));
@@ -4353,6 +4364,9 @@ void TabFilament::toggle_options()
         bool is_pellet_printer = printer_cfg.opt_bool("pellet_modded_printer");
         toggle_line("pellet_flow_coefficient", is_pellet_printer);
         toggle_line("filament_diameter", !is_pellet_printer);
+        const int pellet_zones = is_pellet_printer ? printer_cfg.opt_int("pellet_heating_zones") : 1;
+        toggle_line("pellet_middle_temperature_initial_layer", pellet_zones > 2);
+        toggle_line("pellet_top_temperature_initial_layer", pellet_zones > 1);
 
         toggle_line("activate_chamber_temp_control", printer_cfg.opt_bool("support_chamber_temp_control"));
 
@@ -4495,6 +4509,7 @@ void TabPrinter::build_fff()
         optgroup->append_single_option_line("printer_structure", "printer_basic_information_advanced#printer-structure");
         optgroup->append_single_option_line("gcode_flavor", "printer_basic_information_advanced#g-code-flavor");
         optgroup->append_single_option_line("pellet_modded_printer", "printer_basic_information_advanced#pellet-modded-printer");
+        optgroup->append_single_option_line("pellet_heating_zones", "printer_basic_information_advanced#pellet-modded-printer");
         optgroup->append_single_option_line("bbl_use_printhost", "printer_basic_information_advanced#use-3rd-party-print-host");
         optgroup->append_single_option_line("use_3mf");
         optgroup->append_single_option_line("scan_first_layer" , "printer_basic_information_advanced#scan-first-layer");
@@ -4701,6 +4716,17 @@ void TabPrinter::build_fff()
         option.opt.is_code = true;
         option.opt.height = gcode_field_height;//150;
         optgroup->append_single_option_line(option, "printer_machine_gcode#pause-g-code");
+
+        optgroup = page->new_optgroup(L("Pellet zones G-code"), L"param_gcode", 0);
+        optgroup->m_on_change = [this, &optgroup_title = optgroup->title](const t_config_option_key& opt_key, const boost::any& value) {
+            validate_custom_gcode_cb(this, optgroup_title, opt_key, value);
+        };
+        optgroup->edit_custom_gcode = edit_custom_gcode_fn;
+        option = optgroup->get_option("pellet_zones_gcode");
+        option.opt.full_width = true;
+        option.opt.is_code = true;
+        option.opt.height = gcode_field_height;//150;
+        optgroup->append_single_option_line(option);
 
         optgroup = page->new_optgroup(L("Template Custom G-code"), L"param_gcode", 0);
         optgroup->m_on_change = [this, &optgroup_title = optgroup->title](const t_config_option_key& opt_key, const boost::any& value) {
@@ -5469,6 +5495,7 @@ void TabPrinter::toggle_options()
         // SoftFever: hide non-BBL settings
         for (auto el : {"use_firmware_retraction", "use_relative_e_distances", "support_multi_bed_types", "pellet_modded_printer", "bed_mesh_max", "bed_mesh_min", "bed_mesh_probe_distance", "adaptive_bed_mesh_margin", "thumbnails"})
           toggle_line(el, !is_BBL_printer);
+        toggle_line("pellet_heating_zones", !is_BBL_printer && m_config->opt_bool("pellet_modded_printer"));
 
         bool gcf_is_marlin_firmware = m_config->option<ConfigOptionEnum<GCodeFlavor>>("gcode_flavor")->value == GCodeFlavor::gcfMarlinFirmware;
         toggle_line("enable_power_loss_recovery", is_BBL_printer || gcf_is_marlin_firmware);
@@ -5482,6 +5509,7 @@ void TabPrinter::toggle_options()
         PresetBundle *preset_bundle = wxGetApp().preset_bundle;
         std::string   printer_type  = preset_bundle->printers.get_edited_preset().get_printer_type(preset_bundle);
         toggle_line("wrapping_detection_gcode", DevPrinterConfigUtil::support_wrapping_detection(printer_type));
+        toggle_line("pellet_zones_gcode", m_config->opt_bool("pellet_modded_printer") && m_config->opt_int("pellet_heating_zones") > 1);
     }
 
     if (m_active_page->title() == L("Multimaterial")) {

@@ -156,12 +156,33 @@ std::string GCodeWriter::set_temperature(unsigned int temperature, GCodeFlavor f
     return gcode.str();
 }
 
-std::string GCodeWriter::set_temperature(unsigned int temperature, bool wait, int tool) const
+int GCodeWriter::heater_tool(int tool) const
 {
     // set tool to -1 to make sure we won't emit T parameter for single extruder or SEMM
-    if (!this->multiple_extruders || m_single_extruder_multi_material)
-        tool = -1;
+    return !this->multiple_extruders || m_single_extruder_multi_material ? -1 : tool;
+}
+
+std::string GCodeWriter::set_temperature(unsigned int temperature, bool wait, int tool) const
+{
+    tool = this->heater_tool(tool);
+    if (const auto zones = m_pellet_zones.find(std::max(tool, 0));
+        zones != m_pellet_zones.end() && this->config.gcode_flavor == gcfRepRapFirmware) {
+        // The tool is always named: before the start G-code selects one, RepRapFirmware refuses a G10 without P.
+        std::ostringstream gcode;
+        gcode << "G10 P" << zones->first << " S";
+        for (int zone : zones->second)
+            gcode << (temperature > 0 ? zone : 0) << ":";
+        gcode << temperature << " ; set pellet zone and nozzle temperatures\n";
+        if (wait)
+            gcode << "M116 P" << zones->first << " ; wait for temperatures to be reached\n";
+        return gcode.str();
+    }
     return set_temperature(temperature, this->config.gcode_flavor, wait, tool);
+}
+
+void GCodeWriter::set_pellet_zones(unsigned int filament_id, std::vector<int> temperatures)
+{
+    m_pellet_zones[std::max(this->heater_tool((int) filament_id), 0)] = std::move(temperatures);
 }
 
 // BBS

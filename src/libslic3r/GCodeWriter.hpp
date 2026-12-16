@@ -4,6 +4,8 @@
 #include "libslic3r.h"
 #include <string>
 #include <charconv>
+#include <map>
+#include <vector>
 #include "Extruder.hpp"
 #include "Point.hpp"
 #include "PrintConfig.hpp"
@@ -49,6 +51,10 @@ public:
     static std::string set_temperature(unsigned int temperature, GCodeFlavor flavor, bool wait = false, int tool = -1, std::string comment = std::string());
 
     std::string set_temperature(unsigned int temperature, bool wait = false, int tool = -1) const;
+    // Orca: temperatures of the heating zones above the nozzle of a pellet extruder, from the hopper down. While they are
+    // set, set_temperature() sets all heaters of the RepRapFirmware tool: one value would give them all the nozzle temperature.
+    void        set_pellet_zones(unsigned int filament_id, std::vector<int> temperatures);
+    void        clear_pellet_zones() { m_pellet_zones.clear(); }
     std::string set_bed_temperature(int temperature, bool wait = false);
     std::string set_chamber_temperature(int temperature, bool wait = false);
     std::string set_print_acceleration(unsigned int acceleration)   { return set_acceleration_internal(Acceleration::Print, acceleration); }
@@ -156,6 +162,9 @@ public:
     //BBS
     unsigned int    m_last_additional_fan_speed;
     int             m_last_bed_temperature;
+    // Orca: by tool number, see set_pellet_zones().
+    std::map<int, std::vector<int>> m_pellet_zones;
+    int             heater_tool(int filament_id) const;
     bool            m_last_bed_temperature_reached;
     double          m_lifted;
 

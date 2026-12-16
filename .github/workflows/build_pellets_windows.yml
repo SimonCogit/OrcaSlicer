@@ -1,0 +1,25 @@
+# Builds only the Windows x64 version of the pellet branch. Every push to the branch starts it.
+name: Orca 2.4.2 pellets Windows
+
+on:
+  push:
+    branches:
+      - pellets-2.4.2
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: pellets-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build_windows:
+    name: Build Windows x64
+    uses: ./.github/workflows/build_check_cache.yml
+    with:
+      os: windows-latest
+      arch: x64
+    secrets: inherit

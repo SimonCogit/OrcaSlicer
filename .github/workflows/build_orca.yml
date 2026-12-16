@@ -348,6 +348,17 @@ jobs:
         run: |
           cpack -G NSIS
 
+      # Orca keeps all its settings in a data_dir folder next to the executable when there is one, so the
+      # portable build does not share them with other OrcaSlicer versions. Artifacts drop empty folders, hence
+      # the text file. Only the portable build gets it: an installed one cannot write to Program Files.
+      - name: Add data_dir to the portable app
+        if: runner.os == 'Windows'
+        working-directory: ${{ github.workspace }}/${{ env.BUILD_DIR }}
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force OrcaSlicer/data_dir | Out-Null
+          Set-Content -Encoding utf8 OrcaSlicer/data_dir/LISEZ-MOI.txt "Orca range ici les reglages et les profils de cette version portable. Ne supprimez pas ce dossier."
+
       - name: Pack app
         if: runner.os == 'Windows'
         working-directory: ${{ github.workspace }}/${{ env.BUILD_DIR }}
@@ -366,6 +377,12 @@ jobs:
         with:
           name: OrcaSlicer_Windows_${{ env.ver }}${{ env.ARCH_SUFFIX }}_portable
           path: ${{ github.workspace }}/${{ env.BUILD_DIR }}/OrcaSlicer
+
+      - name: Remove data_dir before the other packages
+        if: runner.os == 'Windows'
+        working-directory: ${{ github.workspace }}/${{ env.BUILD_DIR }}
+        shell: pwsh
+        run: Remove-Item -Recurse -Force OrcaSlicer/data_dir
 
       - name: Upload artifacts Win installer
         if: runner.os == 'Windows' && !vars.SELF_HOSTED

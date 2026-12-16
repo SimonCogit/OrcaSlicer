@@ -10,6 +10,7 @@ add_executable(${_TEST_NAME}_tests
 	test_gcode_timing.cpp
 	test_gcodewriter.cpp
 	test_model.cpp
+	test_pellet_zones.cpp
 	test_print.cpp
 	test_printgcode.cpp
 	test_printobject.cpp

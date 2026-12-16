@@ -1406,6 +1406,7 @@ PRINT_CONFIG_CLASS_DEFINE(
     ((ConfigOptionBool,                silent_mode))
     ((ConfigOptionString,              machine_pause_gcode))
     ((ConfigOptionString,              template_custom_gcode))
+    ((ConfigOptionString,              pellet_zones_gcode))
     //BBS
     ((ConfigOptionEnumsGenericNullable,nozzle_type))
     ((ConfigOptionInt,                 nozzle_hrc))
@@ -1648,6 +1649,14 @@ PRINT_CONFIG_CLASS_DERIVED_DEFINE(
     ((ConfigOptionBools,               activate_chamber_temp_control))
     ((ConfigOptionInts ,               chamber_temperature))
     ((ConfigOptionInts ,               chamber_minimal_temperature))
+
+    // Orca: additional heating zones of pellet extruders
+    ((ConfigOptionBool,                pellet_modded_printer))
+    ((ConfigOptionInt,                 pellet_heating_zones))
+    ((ConfigOptionInts,                pellet_middle_temperature_initial_layer))
+    ((ConfigOptionInts,                pellet_middle_temperature))
+    ((ConfigOptionInts,                pellet_top_temperature_initial_layer))
+    ((ConfigOptionInts,                pellet_top_temperature))
 
     // Orca: support adaptive bed mesh
     ((ConfigOptionFloat,               preferred_orientation))

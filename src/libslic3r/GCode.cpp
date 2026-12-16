@@ -1073,7 +1073,7 @@ static std::vector<Vec2d> get_path_of_change_filament(const Print& print)
             check_add_eol(start_filament_gcode_str);
         }
 
-        start_filament_gcode_str = start_filament_gcode_str + wipe_next_start_point_str + toolchange_unretract_str;
+        start_filament_gcode_str = gcodegen.set_pellet_zones(new_filament_id, gcodegen.m_layer_index <= 0) + start_filament_gcode_str + wipe_next_start_point_str + toolchange_unretract_str;
 
         // Insert the end filament, toolchange, and start filament gcode into the generated gcode.
         DynamicConfig config;
@@ -1978,6 +1978,7 @@ namespace DoExport {
         if (ret.size() < MAX_TAGS_COUNT) check(_(L("Process change extrusion role G-code")), config.process_change_extrusion_role_gcode.value);
         if (ret.size() < MAX_TAGS_COUNT) check(_(L("Pause G-code")), config.machine_pause_gcode.value);
         if (ret.size() < MAX_TAGS_COUNT) check(_(L("Template Custom G-code")), config.template_custom_gcode.value);
+        if (ret.size() < MAX_TAGS_COUNT) check(_(L("Pellet zones G-code")), config.pellet_zones_gcode.value);
         if (ret.size() < MAX_TAGS_COUNT) {
             for (const std::string& value : config.filament_start_gcode.values) {
                 check(_(L("Filament start G-code")), value);
@@ -3116,6 +3117,15 @@ void GCode::_do_export(Print& print, GCodeOutputStream &file, ThumbnailsGenerato
     this->placeholder_parser().set("used_filament_length", new ConfigOptionString(GCodeProcessor::reserved_tag(GCodeProcessor::ETags::Used_Filament_Length_Placeholder)));
 
     std::string machine_start_gcode = this->placeholder_parser_process("machine_start_gcode", print.config().machine_start_gcode.value, initial_extruder_id);
+    // Orca: tell the writer the zones of pellet extruders before it sets the first nozzle temperature.
+    m_pellet_zone_targets.clear();
+    m_writer.clear_pellet_zones();
+    const bool                      pellet_zones_with_nozzle = this->pellet_zones_with_nozzle();
+    const std::vector<unsigned int> pellet_tools = print.config().single_extruder_multi_material.value ?
+        std::vector<unsigned int>{initial_extruder_id} : print.extruders();
+    if (pellet_zones_with_nozzle)
+        for (unsigned int tool_id : pellet_tools)
+            this->set_pellet_zones(tool_id, true);
     if (print.config().gcode_flavor != gcfKlipper) {
         // Set bed temperature if the start G-code does not contain any bed temp control G-codes.
         this->_print_first_layer_bed_temperature(file, print, machine_start_gcode, initial_extruder_id, true);
@@ -3133,8 +3143,18 @@ void GCode::_do_export(Print& print, GCodeOutputStream &file, ThumbnailsGenerato
             file.write(m_writer.set_chamber_temperature(max_chamber_temp, true)); // set chamber_temperature
     }
 
+    // Orca: heat the middle and top zones of pellet extruders before the start G-code primes the nozzle.
+    if (!pellet_zones_with_nozzle)
+        for (unsigned int tool_id : pellet_tools)
+            file.write(this->set_pellet_zones(tool_id, true, true));
+
     // Write the custom start G-code
     file.writeln(machine_start_gcode);
+    // Orca: M104 and M109 give all heaters of a RepRapFirmware tool the same temperature, so restore the zones in
+    // case the start G-code used them.
+    if (pellet_zones_with_nozzle)
+        for (unsigned int tool_id : pellet_tools)
+            file.write(m_writer.set_temperature(print.config().nozzle_temperature_initial_layer.get_at(tool_id), false, tool_id));
 
     //BBS: gcode writer doesn't know where the real position of extruder is after inserting custom gcode
     m_writer.set_current_position_clear(false);
@@ -3328,6 +3348,8 @@ void GCode::_do_export(Print& print, GCodeOutputStream &file, ThumbnailsGenerato
                     // is triggered, so machine has more time to reach such temperatures.
                     this->placeholder_parser().set("current_object_idx", int(finished_objects));
                     std::string printing_by_object_gcode = this->placeholder_parser_process("printing_by_object_gcode", print.config().printing_by_object_gcode.value, initial_extruder_id);
+                    for (unsigned int tool_id : pellet_tools)
+                        file.write(this->set_pellet_zones(tool_id, true));
                     // Set first layer bed and extruder temperatures, don't wait for it to reach the temperature.
                     this->_print_first_layer_bed_temperature(file, print, printing_by_object_gcode, initial_extruder_id, false);
                     this->_print_first_layer_extruder_temperatures(file, print, printing_by_object_gcode, initial_extruder_id, false);
@@ -3492,6 +3514,7 @@ void GCode::_do_export(Print& print, GCodeOutputStream &file, ThumbnailsGenerato
         }
         file.writeln(this->placeholder_parser_process("machine_end_gcode", print.config().machine_end_gcode, m_writer.filament()->id(), &config));
     }
+    file.write(this->turn_off_pellet_zones());
     file.write(m_writer.update_progress(m_layer_count, m_layer_count, true)); // 100%
     file.write(m_writer.postamble());
 
@@ -4801,14 +4824,22 @@ LayerResult GCode::process_layer(
 
         // Transition from 1st to 2nd layer. Adjust nozzle temperatures as prescribed by the nozzle dependent
         // nozzle_temperature_initial_layer vs. temperature settings.
+        // Orca: the other zones of pellet extruders first, so that a command that sets all zones has their new targets.
+        for (const Extruder &extruder : m_writer.extruders())
+            if (!print.config().single_extruder_multi_material.value || extruder.id() == m_writer.filament()->id())
+                gcode += this->set_pellet_zones(extruder.id(), false);
         for (const Extruder& extruder : m_writer.extruders()) {
             if ((print.config().single_extruder_multi_material.value || m_ooze_prevention.enable) &&
                 extruder.id() != m_writer.filament()->id())
                 // In single extruder multi material mode, set the temperature for the current extruder only.
                 continue;
             int temperature = print.config().nozzle_temperature.get_at(extruder.id());
-            if (temperature > 0 && temperature != print.config().nozzle_temperature_initial_layer.get_at(extruder.id()))
-                gcode += m_writer.set_temperature(temperature, false, extruder.id());
+            if (temperature > 0 && temperature != print.config().nozzle_temperature_initial_layer.get_at(extruder.id())) {
+                const std::string set_temperature = m_writer.set_temperature(temperature, false, extruder.id());
+                // Orca: set_pellet_zones() may have just written this very command.
+                if (!boost::ends_with(gcode, set_temperature))
+                    gcode += set_temperature;
+            }
         }
 
         // BBS
@@ -5572,6 +5603,7 @@ void GCode::apply_print_config(const PrintConfig &print_config)
              &m_config.printing_by_object_gcode,
              &m_config.machine_pause_gcode,
              &m_config.template_custom_gcode,
+             &m_config.pellet_zones_gcode,
          }) {
         if (opt->empty())
             opt->set(new ConfigOptionString(";VALUE FOR TESTING"));
@@ -7707,6 +7739,65 @@ std::string GCode::retract(bool toolchange, bool is_last_retraction, LiftType li
     return gcode;
 }
 
+std::string GCode::pellet_zones_gcode(unsigned int filament_id, const PelletZoneTargets &targets, bool wait)
+{
+    DynamicConfig config;
+    config.set_key_value("layer_num", new ConfigOptionInt(m_layer_index));
+    config.set_key_value("filament_extruder_id", new ConfigOptionInt((int) filament_id));
+    config.set_key_value("pellet_middle_target", new ConfigOptionInt(targets.middle));
+    config.set_key_value("pellet_top_target", new ConfigOptionInt(targets.top));
+    config.set_key_value("pellet_zones_wait", new ConfigOptionBool(wait));
+    std::string gcode = this->placeholder_parser_process("pellet_zones_gcode", m_config.pellet_zones_gcode.value, filament_id, &config);
+    check_add_eol(gcode);
+    return gcode;
+}
+
+std::string GCode::set_pellet_zones(unsigned int filament_id, bool first_layer, bool wait)
+{
+    const int  zones       = m_config.pellet_modded_printer.value ? m_config.pellet_heating_zones.value : 1;
+    const bool with_nozzle = this->pellet_zones_with_nozzle();
+    if (zones < 2 || (!with_nozzle && m_config.pellet_zones_gcode.value.empty()))
+        return {};
+
+    PelletZoneTargets targets;
+    targets.top = (first_layer ? m_config.pellet_top_temperature_initial_layer : m_config.pellet_top_temperature).get_at(filament_id);
+    if (zones > 2)
+        targets.middle = (first_layer ? m_config.pellet_middle_temperature_initial_layer : m_config.pellet_middle_temperature).get_at(filament_id);
+
+    // All filaments of a single extruder share its heaters.
+    const auto [it, first_time] = m_pellet_zone_targets.try_emplace(m_config.single_extruder_multi_material.value ? 0 : filament_id);
+    PelletZoneTargets &current  = it->second;
+    // The writer has to know the zones even when they stay off.
+    if (targets == current && !(with_nozzle && first_time))
+        return {};
+    current = targets;
+
+    if (with_nozzle) {
+        m_writer.set_pellet_zones(filament_id, zones > 2 ? std::vector<int>{targets.top, targets.middle} : std::vector<int>{targets.top});
+        return m_writer.set_temperature((first_layer ? m_config.nozzle_temperature_initial_layer : m_config.nozzle_temperature).get_at(filament_id), wait, filament_id);
+    }
+    return this->pellet_zones_gcode(filament_id, targets, wait);
+}
+
+bool GCode::pellet_zones_with_nozzle() const
+{
+    return m_config.pellet_modded_printer.value && m_config.pellet_heating_zones.value > 1 &&
+           m_config.gcode_flavor == gcfRepRapFirmware && m_config.pellet_zones_gcode.value.empty();
+}
+
+std::string GCode::turn_off_pellet_zones()
+{
+    // The machine end G-code turns the whole tool off.
+    if (this->pellet_zones_with_nozzle())
+        return {};
+    std::string gcode;
+    for (auto &[tool, targets] : m_pellet_zone_targets)
+        if (!(targets == PelletZoneTargets{}))
+            gcode += this->pellet_zones_gcode(tool, PelletZoneTargets{}, false);
+    m_pellet_zone_targets.clear();
+    return gcode;
+}
+
 std::string GCode::set_extruder(unsigned int new_filament_id, double print_z, bool by_object, int toolchange_temp_override)
 {
     int new_extruder_id = get_extruder_id(new_filament_id);
@@ -7719,7 +7810,7 @@ std::string GCode::set_extruder(unsigned int new_filament_id, double print_z, bo
         this->placeholder_parser().set("retraction_distance_when_ec", m_config.retraction_distances_when_ec.get_at(new_filament_id));
         this->placeholder_parser().set("long_retraction_when_ec", m_config.long_retractions_when_ec.get_at(new_filament_id));
 
-        std::string gcode;
+        std::string gcode = this->set_pellet_zones(new_filament_id, m_layer_index <= 0);
         // Append the filament start G-code.
         const std::string &filament_start_gcode = m_config.filament_start_gcode.get_at(new_filament_id);
         if (! filament_start_gcode.empty()) {
@@ -8010,6 +8101,12 @@ std::string GCode::set_extruder(unsigned int new_filament_id, double print_z, bo
     this->placeholder_parser().set("retraction_distance_when_ec", m_config.retraction_distances_when_ec.get_at(new_filament_id));
     this->placeholder_parser().set("long_retraction_when_ec", m_config.long_retractions_when_ec.get_at(new_filament_id));
 
+    // Orca: zones of the new pellets. They carry the nozzle temperature on RepRapFirmware, so repeat an override after them.
+    if (const std::string pellet_zones = this->set_pellet_zones(new_filament_id, m_layer_index <= 0); !pellet_zones.empty()) {
+        gcode += pellet_zones;
+        if (toolchange_temp_override > 0 && this->pellet_zones_with_nozzle())
+            gcode += m_writer.set_temperature(toolchange_temp_override, false, new_filament_id);
+    }
 
     // Append the filament start G-code.
     const std::string &filament_start_gcode = m_config.filament_start_gcode.get_at(new_filament_id);
