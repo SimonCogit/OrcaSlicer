@@ -1342,6 +1342,7 @@ PresetUpdater::~PresetUpdater()
 void PresetUpdater::sync(std::string http_url, std::string language, std::string plugin_version, PresetBundle *preset_bundle)
 {
 	//p->set_download_prefs(GUI::wxGetApp().app_config);
+	if (!GUI::wxGetApp().app_config->online_updates_enabled()) { return; }
 	if (!p->enabled_version_check && !p->enabled_config_update) { return; }
 
 	// Copy the whole vendors data for use in the background thread
@@ -1387,6 +1388,7 @@ void PresetUpdater::sync(std::string http_url, std::string language, std::string
 
 void PresetUpdater::check_vendor_update(const std::string& vendor_id)
 {
+    if (!GUI::wxGetApp().app_config->online_updates_enabled()) return;
     if (!p->enabled_config_update) return;
     if (vendor_id.empty()) return;
 
@@ -1431,6 +1433,8 @@ static bool reload_configs_update_gui()
 
 PresetUpdater::UpdateResult PresetUpdater::config_update(const Semver& old_slic3r_version, UpdateParams params) const
 {
+    // Orca: also skips updates downloaded earlier, such as those of a copied data_dir.
+    if (!GUI::wxGetApp().app_config->online_updates_enabled()) { return R_NOOP; }
     if (! p->enabled_config_update) { return R_NOOP; }
 
     auto updates = p->get_config_updates(old_slic3r_version);

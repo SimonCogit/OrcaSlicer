@@ -327,6 +327,11 @@ public:
 	// Get the Orca profile update url.
 	std::string 		profile_update_url() const;
 
+	// Orca: this build keeps its version, because an official release would replace its changes. No update is checked,
+	// downloaded or proposed unless "online_updates" is set to true in the configuration file. Profiles shipped with the
+	// application are still installed.
+	bool                online_updates_enabled() const { return get_bool("online_updates"); }
+
 	// Returns the original Slic3r version found in the ini file before it was overwritten
 	// by the current version
 	Semver 				orig_version() const { return m_orig_version; }

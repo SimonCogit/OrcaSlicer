@@ -3530,7 +3530,8 @@ bool GUI_App::on_init_network(bool try_backup)
         if (has_network_update_available()) {
             std::string latest = get_latest_network_version();
 
-            bool should_prompt = !app_config->is_network_update_prompt_disabled()
+            bool should_prompt = app_config->online_updates_enabled()
+                && !app_config->is_network_update_prompt_disabled()
                 && !app_config->is_network_version_skipped(latest)
                 && !app_config->should_remind_network_update_later();
 
@@ -5616,6 +5617,8 @@ void maybe_attach_updater_signature(Http& http, const std::string& canonical_que
 void GUI_App::check_new_version_sf(bool show_tips, int by_user)
 {
     AppConfig* app_config = wxGetApp().app_config;
+    if (!app_config->online_updates_enabled())
+        return;
     bool       check_stable_only = app_config->get_bool("check_stable_update_only");
     auto version_check_url = app_config->version_check_url();
 

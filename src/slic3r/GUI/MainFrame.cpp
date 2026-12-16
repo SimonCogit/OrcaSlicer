@@ -2597,12 +2597,13 @@ static wxMenu* generate_help_menu()
     //        //TODO
     //    });
     // Check New Version
-    append_menu_item(helpMenu, wxID_ANY, _L("Check for Updates"), _L("Check for Updates"),
-        [](wxCommandEvent&) {
-            wxGetApp().check_new_version_sf(true, 1);
-        }, "", nullptr, []() {
-            return true;
-        });
+    if (wxGetApp().app_config->online_updates_enabled())
+        append_menu_item(helpMenu, wxID_ANY, _L("Check for Updates"), _L("Check for Updates"),
+            [](wxCommandEvent&) {
+                wxGetApp().check_new_version_sf(true, 1);
+            }, "", nullptr, []() {
+                return true;
+            });
 
     // About
 #ifndef __APPLE__
