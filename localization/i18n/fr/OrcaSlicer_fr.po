@@ -17139,8 +17139,8 @@ msgid "The temperature of the middle zone of the pellet extruder is not set. Set
 msgstr "La température de la zone intermédiaire (Middle) de l’extrudeur à pellets n’est pas renseignée. Indiquez-la dans les paramètres du filament, pour la première couche et pour les autres couches."
 
 # AI Translated
-msgid "This pellet printer is set to one heating zone: all heaters of the tool will be set to the nozzle temperature. Check the number of pellet heating zones in the printer settings."
-msgstr "Cette imprimante à pellets est réglée sur une seule zone de chauffe : toutes les chauffes de l’outil seront mises à la température de la buse. Vérifiez le nombre de zones de chauffe dans les paramètres de l’imprimante."
+msgid "This pellet printer is set to one heating zone: all heaters of the tool will be set to the nozzle temperature. To use three zones, disable and enable the pellet option in the printer settings. The number of zones itself is shown in developer mode."
+msgstr "Cette imprimante à pellets est réglée sur une seule zone de chauffe : toutes les chauffes de l’outil seront mises à la température de la buse. Pour utiliser trois zones, décochez puis recochez l’option « Imprimante à pellets » dans les paramètres de l’imprimante. Le nombre de zones lui-même s’affiche en mode développeur."
 
 msgid "Pellet Modded Printer"
 msgstr "Imprimante à pellets"

@@ -3955,7 +3955,8 @@ void PrintConfigDef::init_fff_params()
                      "by the \"Pellet zones G-code\" of the printer settings.");
     def->min     = 1;
     def->max     = 3;
-    def->mode    = comSimple;
+    // Enabling pellet_modded_printer sets three zones, so only unusual extruders need this setting.
+    def->mode    = comDevelop;
     def->set_default_value(new ConfigOptionInt(1));
 
     def = this->add("support_multi_bed_types", coBool);

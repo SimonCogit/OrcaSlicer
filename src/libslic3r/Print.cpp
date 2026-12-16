@@ -1967,7 +1967,8 @@ StringObjectException Print::validate(StringObjectException *warning, Polygons* 
         // No opt_key: the link of the notification only opens print settings.
         StringObjectException warningtemp;
         warningtemp.string     = L("This pellet printer is set to one heating zone: all heaters of the tool will be set to the nozzle "
-                                   "temperature. Check the number of pellet heating zones in the printer settings.");
+                                   "temperature. To use three zones, disable and enable the pellet option in the printer settings. The number of zones "
+                                   "itself is shown in developer mode.");
         warningtemp.is_warning = true;
         *warning               = warningtemp;
     }
