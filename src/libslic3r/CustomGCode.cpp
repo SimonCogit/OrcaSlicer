@@ -80,7 +80,8 @@ double local_heater_end(const Item &item)
 bool local_heater_on_layer(const Info &info, double bottom_z, double print_z)
 {
     // The preview reads the heights of the layers from the G-code, which has three decimals.
-    constexpr double tolerance = 0.002;
+    // Static, because MSVC wants a local constexpr double to be captured by the lambda.
+    static constexpr double tolerance = 0.002;
     return std::any_of(info.gcodes.begin(), info.gcodes.end(), [bottom_z, print_z](const Item &item) {
         return item.type == LocalHeater && print_z > item.print_z - tolerance && bottom_z < local_heater_end(item) - tolerance;
     });
