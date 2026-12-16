@@ -254,6 +254,11 @@ public:
     std::string     retract(bool toolchange = false, bool is_last_retraction = false, LiftType lift_type = LiftType::NormalLift, bool apply_instantly = false, ExtrusionRole role = erNone);
     std::string     unretract() { return m_writer.unlift() + m_writer.unretract(); }
     std::string     set_extruder(unsigned int extruder_id, double print_z, bool by_object=false, int toolchange_temp_override = -1);
+    // Orca: G-code that brings the local heater to the target of the filament. Empty when it already has this target.
+    std::string     set_local_heater(unsigned int filament_id, bool first_layer);
+    std::string     turn_off_local_heater() { return this->set_local_heater_target(0); }
+    std::string     set_local_heater_target(int target);
+    int             local_heater_target() const { return m_local_heater_target; }
     // Orca: G-code that brings the middle and top zones of a pellet extruder to the temperatures of the filament.
     // Empty when the zones already have these targets.
     std::string     set_pellet_zones(unsigned int filament_id, bool first_layer, bool wait = false);
@@ -672,6 +677,11 @@ private:
     void print_machine_envelope(GCodeOutputStream& file, Print& print);
     void _print_first_layer_bed_temperature(GCodeOutputStream &file, Print &print, const std::string &gcode, unsigned int first_printing_extruder_id, bool wait);
     void _print_first_layer_extruder_temperatures(GCodeOutputStream &file, Print &print, const std::string &gcode, unsigned int first_printing_extruder_id, bool wait);
+
+    // Orca: mode selected for the print and target last sent to the local heater.
+    LocalHeaterMode m_local_heater_mode{lhmOff};
+    int             m_local_heater_target{0};
+    std::string     local_heater_gcode(bool start);
 
     // Orca: targets last sent to the middle and top zones of each pellet extruder.
     struct PelletZoneTargets

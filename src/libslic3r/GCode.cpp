@@ -773,7 +773,8 @@ static std::vector<Vec2d> get_path_of_change_filament(const Print& print)
 
         // Process the end filament gcode.
         bool        add_change_filament_624 = false;
-        std::string end_filament_gcode_str;
+        // Orca: the head may stop over the part during the change. set_local_heater() below turns the heater on again.
+        std::string end_filament_gcode_str = gcodegen.turn_off_local_heater();
         if (gcodegen.writer().filament() != nullptr) {
             // Process the custom filament_end_gcode in case of single_extruder_multi_material.
             unsigned int        old_filament_id = gcodegen.writer().filament()->id();
@@ -1073,7 +1074,8 @@ static std::vector<Vec2d> get_path_of_change_filament(const Print& print)
             check_add_eol(start_filament_gcode_str);
         }
 
-        start_filament_gcode_str = gcodegen.set_pellet_zones(new_filament_id, gcodegen.m_layer_index <= 0) + start_filament_gcode_str + wipe_next_start_point_str + toolchange_unretract_str;
+        start_filament_gcode_str = gcodegen.set_pellet_zones(new_filament_id, gcodegen.m_layer_index <= 0) + start_filament_gcode_str +
+                                   gcodegen.set_local_heater(new_filament_id, gcodegen.m_layer_index <= 0) + wipe_next_start_point_str + toolchange_unretract_str;
 
         // Insert the end filament, toolchange, and start filament gcode into the generated gcode.
         DynamicConfig config;
@@ -1979,6 +1981,7 @@ namespace DoExport {
         if (ret.size() < MAX_TAGS_COUNT) check(_(L("Pause G-code")), config.machine_pause_gcode.value);
         if (ret.size() < MAX_TAGS_COUNT) check(_(L("Template Custom G-code")), config.template_custom_gcode.value);
         if (ret.size() < MAX_TAGS_COUNT) check(_(L("Pellet zones G-code")), config.pellet_zones_gcode.value);
+        if (ret.size() < MAX_TAGS_COUNT) check(_(L("Local heater G-code")), config.local_heater_gcode.value);
         if (ret.size() < MAX_TAGS_COUNT) {
             for (const std::string& value : config.filament_start_gcode.values) {
                 check(_(L("Filament start G-code")), value);
@@ -3148,6 +3151,17 @@ void GCode::_do_export(Print& print, GCodeOutputStream &file, ThumbnailsGenerato
         for (unsigned int tool_id : pellet_tools)
             file.write(this->set_pellet_zones(tool_id, true, true));
 
+    // Orca: select the mode of the local heater while nothing moves. The heater stays off until the first layer.
+    m_local_heater_mode   = lhmOff;
+    m_local_heater_target = 0;
+    if (print.config().support_local_heater.value)
+        for (unsigned int filament_id : print.extruders())
+            if (const int mode = print.config().local_heater_mode.get_at(filament_id); mode != lhmOff) {
+                m_local_heater_mode = LocalHeaterMode(mode);
+                file.write(this->local_heater_gcode(true));
+                break;
+            }
+
     // Write the custom start G-code
     file.writeln(machine_start_gcode);
     // Orca: M104 and M109 give all heaters of a RepRapFirmware tool the same temperature, so restore the zones in
@@ -3491,6 +3505,9 @@ void GCode::_do_export(Print& print, GCodeOutputStream &file, ThumbnailsGenerato
 
     // adds tag for processor
     file.write_format(";%s%s\n", GCodeProcessor::reserved_tag(GCodeProcessor::ETags::Role).c_str(), ExtrusionEntity::role_to_string(erCustom).c_str());
+
+    // Orca: before the end G-code, which may park the head and wait next to the part.
+    file.write(this->turn_off_local_heater());
 
     // Process filament-specific gcode in extruder order.
     {
@@ -4260,7 +4277,11 @@ namespace ProcessLayer
                     //! FIXME_in_fw show message during print pause
                     //if (!pause_print_msg.empty())
                     //    gcode += "M117 " + pause_print_msg + "\n";
+                    // Orca: never leave the local heater on over a part that is not moving.
+                    const int local_heater_target = gcodegen.local_heater_target();
+                    gcode += gcodegen.set_local_heater_target(0);
                     gcode += gcodegen.placeholder_parser_process("machine_pause_gcode", config.machine_pause_gcode, current_extruder_id) + "\n";
+                    gcode += gcodegen.set_local_heater_target(local_heater_target);
                 }
                 else {
                     // add tag for processor
@@ -4852,6 +4873,8 @@ LayerResult GCode::process_layer(
         // Mark the temperature transition from 1st to 2nd layer to be finished.
         m_second_layer_things_done = true;
     }
+
+    gcode += this->set_local_heater(m_writer.filament()->id(), first_layer);
 
     if (single_object_instance_idx == size_t(-1)) {
         // Normal (non-sequential) print.
@@ -5604,6 +5627,7 @@ void GCode::apply_print_config(const PrintConfig &print_config)
              &m_config.machine_pause_gcode,
              &m_config.template_custom_gcode,
              &m_config.pellet_zones_gcode,
+             &m_config.local_heater_gcode,
          }) {
         if (opt->empty())
             opt->set(new ConfigOptionString(";VALUE FOR TESTING"));
@@ -7739,6 +7763,44 @@ std::string GCode::retract(bool toolchange, bool is_last_retraction, LiftType li
     return gcode;
 }
 
+std::string GCode::local_heater_gcode(bool start)
+{
+    const unsigned int filament_id = m_writer.filament() ? m_writer.filament()->id() : 0;
+    DynamicConfig      config;
+    config.set_key_value("layer_num", new ConfigOptionInt(m_layer_index));
+    config.set_key_value("filament_extruder_id", new ConfigOptionInt((int) filament_id));
+    config.set_key_value("local_heater_start", new ConfigOptionBool(start));
+    config.set_key_value("local_heater_power_mode", new ConfigOptionBool(m_local_heater_mode == lhmPower));
+    config.set_key_value("local_heater_target", new ConfigOptionInt(m_local_heater_target));
+    std::string gcode = this->placeholder_parser_process("local_heater_gcode", m_config.local_heater_gcode.value, filament_id, &config);
+    check_add_eol(gcode);
+    return gcode;
+}
+
+std::string GCode::set_local_heater_target(int target)
+{
+    if (m_local_heater_mode == lhmOff || target == m_local_heater_target)
+        return {};
+    m_local_heater_target = target;
+    return this->local_heater_gcode(false);
+}
+
+std::string GCode::set_local_heater(unsigned int filament_id, bool first_layer)
+{
+    // Filaments loaded before the first layer do not start the heater.
+    if (m_layer_index < 0)
+        return {};
+    // A filament that does not use the heater turns it off.
+    int target = 0;
+    if (m_config.local_heater_mode.get_at(filament_id) == m_local_heater_mode) {
+        if (m_local_heater_mode == lhmPower)
+            target = (first_layer ? m_config.local_heater_power_initial_layer : m_config.local_heater_power).get_at(filament_id);
+        else if (m_local_heater_mode == lhmTemperature)
+            target = (first_layer ? m_config.local_heater_temperature_initial_layer : m_config.local_heater_temperature).get_at(filament_id);
+    }
+    return this->set_local_heater_target(target);
+}
+
 std::string GCode::pellet_zones_gcode(unsigned int filament_id, const PelletZoneTargets &targets, bool wait)
 {
     DynamicConfig config;
@@ -7843,6 +7905,9 @@ std::string GCode::set_extruder(unsigned int new_filament_id, double print_z, bo
 
     // prepend retraction on the current extruder
     std::string gcode = this->retract(true, false);
+
+    // Orca: the head may stop over the part during the change. set_local_heater() below turns the heater on again.
+    gcode += this->turn_off_local_heater();
 
     // Always reset the extrusion path, even if the tool change retract is set to zero.
     m_wipe.reset_path();
@@ -8147,6 +8212,8 @@ std::string GCode::set_extruder(unsigned int new_filament_id, double print_z, bo
         // Reset Adaptive PA processor last PA value
         m_pa_processor->resetPreviousPA(m_config.pressure_advance.get_at(new_filament_id));
     }
+    gcode += this->set_local_heater(new_filament_id, m_layer_index <= 0);
+
     //Orca: tool changer or IDEX's firmware may change Z position, so we set it to unknown/undefined
     m_last_pos_defined = false;
 

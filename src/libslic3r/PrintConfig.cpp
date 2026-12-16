@@ -465,6 +465,13 @@ static const t_config_enum_values s_keys_map_OverhangFanThreshold = {
 };
 CONFIG_OPTION_ENUM_DEFINE_STATIC_MAPS(OverhangFanThreshold)
 
+static const t_config_enum_values s_keys_map_LocalHeaterMode = {
+    { "off",         lhmOff },
+    { "power",       lhmPower },
+    { "temperature", lhmTemperature }
+};
+CONFIG_OPTION_ENUM_DEFINE_STATIC_MAPS(LocalHeaterMode)
+
 // BBS
 static const t_config_enum_values s_keys_map_BedType = {
     { "Default Plate",      btDefault },
@@ -3959,6 +3966,78 @@ void PrintConfigDef::init_fff_params()
     def->mode    = comDevelop;
     def->set_default_value(new ConfigOptionInt(1));
 
+    def          = this->add("support_local_heater", coBool);
+    def->label   = L("Local heater");
+    def->tooltip = L("Enable this option if the printer has a local heater, such as infrared lamps that heat the part next to the nozzle. "
+                     "The filament settings then choose the power or the temperature, and the \"Local heater G-code\" sends it to the printer.");
+    def->mode    = comSimple;
+    def->set_default_value(new ConfigOptionBool(false));
+
+    def           = this->add("local_heater_max_power", coInt);
+    def->label    = L("Local heater maximum power");
+    def->tooltip  = L("Slicing is refused when a filament asks for more power than this.");
+    def->sidetext = "%";
+    def->min      = 1;
+    def->max      = 100;
+    def->mode     = comDevelop;
+    def->set_default_value(new ConfigOptionInt(100));
+
+    def           = this->add("local_heater_max_temperature", coInt);
+    def->label    = L("Local heater maximum temperature");
+    def->tooltip  = L("Slicing is refused when a filament asks for a higher temperature than this. Keep it below the limit set in the firmware.");
+    def->sidetext = L(u8"\u2103" /* °C */);
+    def->min      = 1;
+    def->max      = max_temp;
+    def->mode     = comDevelop;
+    def->set_default_value(new ConfigOptionInt(270));
+
+    def = this->add("local_heater_mode", coEnums);
+    def->label = L("Local heater mode");
+    def->tooltip = L("Off: the local heater is not used.\n"
+                     "Power: the lamps receive a fixed share of their power, without temperature control.\n"
+                     "Temperature: the printer controls the lamps to hold a temperature.");
+    def->enum_keys_map = &ConfigOptionEnum<LocalHeaterMode>::get_enum_values();
+    def->enum_values = {"off", "power", "temperature"};
+    def->enum_labels = {L("Off"), L("Power"), L("Temperature")};
+    def->mode = comSimple;
+    def->set_default_value(new ConfigOptionEnumsGeneric{(int) lhmOff});
+
+    def = this->add("local_heater_power_initial_layer", coInts);
+    def->label = L("First layer");
+    def->full_label = L("First layer local heater power");
+    def->tooltip = L("Power of the local heater for the first layer. 0 keeps it off.");
+    def->sidetext = "%";
+    def->min = 0;
+    def->max = 100;
+    def->set_default_value(new ConfigOptionInts{0});
+
+    def = this->add("local_heater_power", coInts);
+    def->label = L("Other layers");
+    def->full_label = L("Local heater power");
+    def->tooltip = L("Power of the local heater after the first layer. 0 keeps it off.");
+    def->sidetext = "%";
+    def->min = 0;
+    def->max = 100;
+    def->set_default_value(new ConfigOptionInts{0});
+
+    def = this->add("local_heater_temperature_initial_layer", coInts);
+    def->label = L("First layer");
+    def->full_label = L("First layer local heater temperature");
+    def->tooltip = L("Temperature of the local heater for the first layer. 0 keeps it off.");
+    def->sidetext = L(u8"\u2103" /* °C */);
+    def->min = 0;
+    def->max = max_temp;
+    def->set_default_value(new ConfigOptionInts{0});
+
+    def = this->add("local_heater_temperature", coInts);
+    def->label = L("Other layers");
+    def->full_label = L("Local heater temperature");
+    def->tooltip = L("Temperature of the local heater after the first layer. 0 keeps it off.");
+    def->sidetext = L(u8"\u2103" /* °C */);
+    def->min = 0;
+    def->max = max_temp;
+    def->set_default_value(new ConfigOptionInts{0});
+
     def = this->add("support_multi_bed_types", coBool);
     def->label = L("Support multi bed types");
     def->tooltip = L("Enable this option if you want to use multiple bed types.");
@@ -4489,6 +4568,20 @@ void PrintConfigDef::init_fff_params()
     def->height = 12;
     def->mode = comAdvanced;
     def->set_default_value(new ConfigOptionString(""));
+
+    def = this->add("local_heater_gcode", coString);
+    def->label = L("Local heater G-code");
+    def->tooltip = L("This G-code controls the local heater. It is inserted before the machine start G-code with local_heater_start set, to "
+                     "select the mode while the heater is off, then whenever the target changes. The target is 0 during the pauses inserted in "
+                     "Orca and before the machine end G-code.\n\n"
+                     "The pause, cancel and stop macros of the printer must also turn the heater off.");
+    def->multiline = true;
+    def->full_width = true;
+    def->height = 12;
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionString(
+        "{if local_heater_start}{if local_heater_power_mode}M98 P\"/macros/mode_puissance.g\"{else}M98 P\"/macros/mode_temperature.g\"{endif}{endif}\n"
+        "{if local_heater_power_mode}M42 P10 S{local_heater_target / 100.0}{else}M568 P7 S{local_heater_target} A{if local_heater_target > 0}2{else}0{endif}{endif}"));
 
     def = this->add("template_custom_gcode", coString);
     def->label = L("Custom G-code");
@@ -11460,6 +11553,8 @@ static std::map<t_custom_gcode_key, t_config_option_keys> s_CustomGcodeSpecificP
     {"printing_by_object_gcode",    {}},
     {"machine_pause_gcode",         {}},
     {"template_custom_gcode",       {}},
+    {"local_heater_gcode",          {"layer_num", "filament_extruder_id", "local_heater_start", "local_heater_power_mode",
+                                      "local_heater_target"}},
     {"pellet_zones_gcode",          {"layer_num", "filament_extruder_id", "pellet_middle_target", "pellet_top_target",
                                       "pellet_zones_wait"}},
     // Filament G-code
@@ -11522,6 +11617,11 @@ CustomGcodeSpecificConfigDef::CustomGcodeSpecificConfigDef()
     new_def("flush_length_2", coFloat, "Flush Length 2", "The second flush length.");
     new_def("flush_length_3", coFloat, "Flush Length 3", "The third flush length.");
     new_def("flush_length_4", coFloat, "Flush Length 4", "The fourth flush length.");
+
+// local_heater_gcode
+    new_def("local_heater_start", coBool, "Local heater start", "True once, before the machine start G-code, to select the mode of the local heater. The target is then 0.");
+    new_def("local_heater_power_mode", coBool, "Local heater in power mode", "True in power mode, false in temperature mode.");
+    new_def("local_heater_target", coInt, "Local heater target", "Power in percent or temperature in degrees Celsius, depending on the mode. 0 turns the heater off.");
 
 // pellet_zones_gcode
     new_def("pellet_middle_target", coInt, "Middle zone target temperature", "Temperature to set for the middle zone of the pellet extruder. 0 turns the heater off.");

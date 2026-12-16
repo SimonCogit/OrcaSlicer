@@ -17166,6 +17166,118 @@ msgstr "La température de la zone intermédiaire (Middle) de l’extrudeur à p
 msgid "This pellet printer is set to one heating zone: all heaters of the tool will be set to the nozzle temperature. To use three zones, disable and enable the pellet option in the printer settings. The number of zones itself is shown in developer mode."
 msgstr "Cette imprimante à pellets est réglée sur une seule zone de chauffe : toutes les chauffes de l’outil seront mises à la température de la buse. Pour utiliser trois zones, décochez puis recochez l’option « Imprimante à pellets » dans les paramètres de l’imprimante. Le nombre de zones lui-même s’affiche en mode développeur."
 
+# AI Translated
+msgid "Local heater"
+msgstr "Chauffe locale"
+
+# AI Translated
+msgid "Enable this option if the printer has a local heater, such as infrared lamps that heat the part next to the nozzle. The filament settings then choose the power or the temperature, and the \"Local heater G-code\" sends it to the printer."
+msgstr "Activez cette option si l’imprimante possède une chauffe locale, par exemple des lampes infrarouges qui chauffent la pièce près de la buse. Les paramètres du filament permettent alors de choisir la puissance ou la température, et le « G-code de la chauffe locale » l’envoie à l’imprimante."
+
+# AI Translated
+msgid "Local heater maximum power"
+msgstr "Puissance maximale de la chauffe locale"
+
+# AI Translated
+msgid "Slicing is refused when a filament asks for more power than this."
+msgstr "La découpe est refusée si un filament demande plus de puissance que cette valeur."
+
+# AI Translated
+msgid "Local heater maximum temperature"
+msgstr "Température maximale de la chauffe locale"
+
+# AI Translated
+msgid "Slicing is refused when a filament asks for a higher temperature than this. Keep it below the limit set in the firmware."
+msgstr "La découpe est refusée si un filament demande une température plus élevée que cette valeur. Gardez-la sous la limite réglée dans le firmware."
+
+# AI Translated
+msgid "Local heater mode"
+msgstr "Mode de la chauffe locale"
+
+# AI Translated
+msgid ""
+"Off: the local heater is not used.\n"
+"Power: the lamps receive a fixed share of their power, without temperature control.\n"
+"Temperature: the printer controls the lamps to hold a temperature."
+msgstr ""
+"Désactivé : la chauffe locale n’est pas utilisée.\n"
+"Puissance : les lampes reçoivent une part fixe de leur puissance, sans contrôle de la température.\n"
+"Température : l’imprimante pilote les lampes pour tenir une température."
+
+# AI Translated
+msgid "Power"
+msgstr "Puissance"
+
+# AI Translated
+msgid "First layer local heater power"
+msgstr "Puissance de la chauffe locale pour la première couche"
+
+# AI Translated
+msgid "Local heater power"
+msgstr "Puissance de la chauffe locale"
+
+# AI Translated
+msgid "First layer local heater temperature"
+msgstr "Température de la chauffe locale pour la première couche"
+
+# AI Translated
+msgid "Local heater temperature"
+msgstr "Température de la chauffe locale"
+
+# AI Translated
+msgid "Power of the local heater for the first layer. 0 keeps it off."
+msgstr "Puissance de la chauffe locale pour la première couche. 0 la laisse éteinte."
+
+# AI Translated
+msgid "Power of the local heater after the first layer. 0 keeps it off."
+msgstr "Puissance de la chauffe locale après la première couche. 0 la laisse éteinte."
+
+# AI Translated
+msgid "Temperature of the local heater for the first layer. 0 keeps it off."
+msgstr "Température de la chauffe locale pour la première couche. 0 la laisse éteinte."
+
+# AI Translated
+msgid "Temperature of the local heater after the first layer. 0 keeps it off."
+msgstr "Température de la chauffe locale après la première couche. 0 la laisse éteinte."
+
+# AI Translated
+msgid "Power of the local heater, in percent of the power of the lamps"
+msgstr "Puissance de la chauffe locale, en pourcentage de la puissance des lampes"
+
+# AI Translated
+msgid "Temperature that the printer holds with the local heater"
+msgstr "Température que l’imprimante maintient avec la chauffe locale"
+
+# AI Translated
+msgid "Local heater G-code"
+msgstr "G-code de la chauffe locale"
+
+# AI Translated
+msgid ""
+"This G-code controls the local heater. It is inserted before the machine start G-code with local_heater_start set, to select the mode while the heater is off, then whenever the target changes. The target is 0 during the pauses inserted in Orca and before the machine end G-code.\n"
+"\n"
+"The pause, cancel and stop macros of the printer must also turn the heater off."
+msgstr ""
+"Ce G-code pilote la chauffe locale. Il est inséré avant le G-code de démarrage de la machine avec local_heater_start activé, pour choisir le mode pendant que la chauffe est éteinte, puis à chaque changement de consigne. La consigne est à 0 pendant les pauses insérées dans Orca et avant le G-code de fin de la machine.\n"
+"\n"
+"Les macros de pause, d’annulation et d’arrêt de l’imprimante doivent aussi éteindre la chauffe."
+
+# AI Translated
+msgid "The filaments of this print use different modes of the local heater. Use the same mode for all of them."
+msgstr "Les filaments de cette impression utilisent des modes de chauffe locale différents. Utilisez le même mode pour tous."
+
+# AI Translated
+msgid "The power of the local heater in the filament settings is above the maximum set for the printer."
+msgstr "La puissance de la chauffe locale réglée dans le filament dépasse le maximum défini pour l’imprimante."
+
+# AI Translated
+msgid "The temperature of the local heater in the filament settings is above the maximum set for the printer."
+msgstr "La température de la chauffe locale réglée dans le filament dépasse le maximum défini pour l’imprimante."
+
+# AI Translated
+msgid "The \"Local heater G-code\" of the printer settings is empty, so the local heater cannot be controlled."
+msgstr "Le « G-code de la chauffe locale » des paramètres de l’imprimante est vide : la chauffe locale ne peut pas être pilotée."
+
 msgid "Pellet Modded Printer"
 msgstr "Imprimante à pellets"
 

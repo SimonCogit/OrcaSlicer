@@ -205,6 +205,15 @@ bool Print::invalidate_state_by_config_options(const ConfigOptionResolver & /* n
         // Orca
         "chamber_temperature",
         "chamber_minimal_temperature",
+        "support_local_heater",
+        "local_heater_max_power",
+        "local_heater_max_temperature",
+        "local_heater_mode",
+        "local_heater_power_initial_layer",
+        "local_heater_power",
+        "local_heater_temperature_initial_layer",
+        "local_heater_temperature",
+        "local_heater_gcode",
         "pellet_modded_printer",
         "pellet_heating_zones",
         "pellet_middle_temperature_initial_layer",
@@ -1276,6 +1285,27 @@ StringObjectException Print::validate(StringObjectException *warning, Polygons* 
 
     if (extruders.empty())
         return { L("No extrusions under current settings.") };
+
+    // Orca: there is one local heater for all filaments, and its mode is only selected at the start of the print.
+    if (m_config.support_local_heater.value) {
+        int mode = lhmOff;
+        for (unsigned int filament_id : extruders) {
+            const int filament_mode = m_config.local_heater_mode.get_at(filament_id);
+            if (filament_mode == lhmOff)
+                continue;
+            if (mode != lhmOff && mode != filament_mode)
+                return {L("The filaments of this print use different modes of the local heater. Use the same mode for all of them.")};
+            mode = filament_mode;
+            if (mode == lhmPower && std::max(m_config.local_heater_power_initial_layer.get_at(filament_id),
+                                             m_config.local_heater_power.get_at(filament_id)) > m_config.local_heater_max_power.value)
+                return {L("The power of the local heater in the filament settings is above the maximum set for the printer.")};
+            if (mode == lhmTemperature && std::max(m_config.local_heater_temperature_initial_layer.get_at(filament_id),
+                                                   m_config.local_heater_temperature.get_at(filament_id)) > m_config.local_heater_max_temperature.value)
+                return {L("The temperature of the local heater in the filament settings is above the maximum set for the printer.")};
+        }
+        if (mode != lhmOff && m_config.local_heater_gcode.value.empty())
+            return {L("The \"Local heater G-code\" of the printer settings is empty, so the local heater cannot be controlled.")};
+    }
 
     // Orca: a zone in use without a temperature would leave cold pellets in the screw.
     if (m_config.pellet_modded_printer.value) {

@@ -4024,6 +4024,18 @@ void TabFilament::build()
         line.append_option(optgroup->get_option("nozzle_temperature", 0));
         optgroup->append_line(line);
 
+        // Orca: local heater
+        optgroup = page->new_optgroup(L("Local heater"), L"param_temperature");
+        optgroup->append_single_option_line("local_heater_mode");
+        line = { L("Power"), L("Power of the local heater, in percent of the power of the lamps") };
+        line.append_option(optgroup->get_option("local_heater_power_initial_layer"));
+        line.append_option(optgroup->get_option("local_heater_power"));
+        optgroup->append_line(line);
+        line = { L("Temperature"), L("Temperature that the printer holds with the local heater") };
+        line.append_option(optgroup->get_option("local_heater_temperature_initial_layer"));
+        line.append_option(optgroup->get_option("local_heater_temperature"));
+        optgroup->append_line(line);
+
         optgroup = page->new_optgroup(L("Bed temperature"), L"param_bed_temp");
         line = { L("Cool Plate (SuperTack)"),
                  L("Bed temperature when the Cool Plate SuperTack is installed. A value of 0 means the filament does not support printing on the Cool Plate SuperTack.") };
@@ -4398,6 +4410,12 @@ void TabFilament::toggle_options()
 
         toggle_line("activate_chamber_temp_control", printer_cfg.opt_bool("support_chamber_temp_control"));
 
+        const bool has_local_heater  = printer_cfg.opt_bool("support_local_heater");
+        const int  local_heater_mode = m_config->option<ConfigOptionEnumsGeneric>("local_heater_mode")->get_at(0);
+        toggle_line("local_heater_mode", has_local_heater);
+        toggle_line("local_heater_power_initial_layer", has_local_heater && local_heater_mode == lhmPower);
+        toggle_line("local_heater_temperature_initial_layer", has_local_heater && local_heater_mode == lhmTemperature);
+
         const int selection = m_variant_combo ? m_variant_combo->GetSelection() : 0;
         const unsigned int variant_idx = (unsigned int) std::max(selection, 0);
         std::string volumetric_speed_cos = m_config->opt_string("volumetric_speed_coefficients", variant_idx);
@@ -4617,6 +4635,9 @@ void TabPrinter::build_fff()
         optgroup->append_single_option_line("nozzle_hrc", "printer_basic_information_accessory#nozzle-hrc");
         optgroup->append_single_option_line("auxiliary_fan", "printer_basic_information_accessory#auxiliary-part-cooling-fan");
         optgroup->append_single_option_line("support_chamber_temp_control", "printer_basic_information_accessory#support-controlling-chamber-temperature");
+        optgroup->append_single_option_line("support_local_heater");
+        optgroup->append_single_option_line("local_heater_max_power");
+        optgroup->append_single_option_line("local_heater_max_temperature");
         optgroup->append_single_option_line("support_air_filtration", "printer_basic_information_accessory#support-air-filtration");
 
         auto edit_custom_gcode_fn = [this](const t_config_option_key& opt_key) { edit_custom_gcode(opt_key); };
@@ -4751,6 +4772,17 @@ void TabPrinter::build_fff()
         };
         optgroup->edit_custom_gcode = edit_custom_gcode_fn;
         option = optgroup->get_option("pellet_zones_gcode");
+        option.opt.full_width = true;
+        option.opt.is_code = true;
+        option.opt.height = gcode_field_height;//150;
+        optgroup->append_single_option_line(option);
+
+        optgroup = page->new_optgroup(L("Local heater G-code"), L"param_gcode", 0);
+        optgroup->m_on_change = [this, &optgroup_title = optgroup->title](const t_config_option_key& opt_key, const boost::any& value) {
+            validate_custom_gcode_cb(this, optgroup_title, opt_key, value);
+        };
+        optgroup->edit_custom_gcode = edit_custom_gcode_fn;
+        option = optgroup->get_option("local_heater_gcode");
         option.opt.full_width = true;
         option.opt.is_code = true;
         option.opt.height = gcode_field_height;//150;
@@ -5523,6 +5555,8 @@ void TabPrinter::toggle_options()
         // SoftFever: hide non-BBL settings
         for (auto el : {"use_firmware_retraction", "use_relative_e_distances", "support_multi_bed_types", "pellet_modded_printer", "bed_mesh_max", "bed_mesh_min", "bed_mesh_probe_distance", "adaptive_bed_mesh_margin", "thumbnails"})
           toggle_line(el, !is_BBL_printer);
+        toggle_line("local_heater_max_power", m_config->opt_bool("support_local_heater"));
+        toggle_line("local_heater_max_temperature", m_config->opt_bool("support_local_heater"));
         toggle_line("pellet_heating_zones", !is_BBL_printer && m_config->opt_bool("pellet_modded_printer"));
 
         bool gcf_is_marlin_firmware = m_config->option<ConfigOptionEnum<GCodeFlavor>>("gcode_flavor")->value == GCodeFlavor::gcfMarlinFirmware;
@@ -5537,6 +5571,7 @@ void TabPrinter::toggle_options()
         PresetBundle *preset_bundle = wxGetApp().preset_bundle;
         std::string   printer_type  = preset_bundle->printers.get_edited_preset().get_printer_type(preset_bundle);
         toggle_line("wrapping_detection_gcode", DevPrinterConfigUtil::support_wrapping_detection(printer_type));
+        toggle_line("local_heater_gcode", m_config->opt_bool("support_local_heater"));
         toggle_line("pellet_zones_gcode", m_config->opt_bool("pellet_modded_printer") && m_config->opt_int("pellet_heating_zones") > 1);
     }
 

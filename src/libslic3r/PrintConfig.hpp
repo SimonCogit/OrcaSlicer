@@ -310,6 +310,13 @@ enum OverhangFanThreshold {
     Overhang_threshold_bridge
 };
 
+// Orca: how a filament uses the local heater, lamps that heat the part next to the nozzle
+enum LocalHeaterMode {
+    lhmOff = 0,
+    lhmPower,
+    lhmTemperature
+};
+
 // BBS
 enum BedType {
     btDefault = 0,
@@ -1407,6 +1414,7 @@ PRINT_CONFIG_CLASS_DEFINE(
     ((ConfigOptionString,              machine_pause_gcode))
     ((ConfigOptionString,              template_custom_gcode))
     ((ConfigOptionString,              pellet_zones_gcode))
+    ((ConfigOptionString,              local_heater_gcode))
     //BBS
     ((ConfigOptionEnumsGenericNullable,nozzle_type))
     ((ConfigOptionInt,                 nozzle_hrc))
@@ -1657,6 +1665,16 @@ PRINT_CONFIG_CLASS_DERIVED_DEFINE(
     ((ConfigOptionInts,                pellet_middle_temperature))
     ((ConfigOptionInts,                pellet_top_temperature_initial_layer))
     ((ConfigOptionInts,                pellet_top_temperature))
+
+    // Orca: local heater
+    ((ConfigOptionBool,                support_local_heater))
+    ((ConfigOptionInt,                 local_heater_max_power))
+    ((ConfigOptionInt,                 local_heater_max_temperature))
+    ((ConfigOptionEnumsGeneric,        local_heater_mode))
+    ((ConfigOptionInts,                local_heater_power_initial_layer))
+    ((ConfigOptionInts,                local_heater_power))
+    ((ConfigOptionInts,                local_heater_temperature_initial_layer))
+    ((ConfigOptionInts,                local_heater_temperature))
 
     // Orca: support adaptive bed mesh
     ((ConfigOptionFloat,               preferred_orientation))
