@@ -8,7 +8,6 @@
 #include <vector>
 
 #include <boost/filesystem.hpp>
-#include <boost/nowide/fstream.hpp>
 
 #include "libslic3r/GCode/GCodeProcessor.hpp"
 #include "libslic3r/Print.hpp"
@@ -176,14 +175,12 @@ TEST_CASE("RepRapFirmware keeps one nozzle temperature without pellet zones", "[
 
 TEST_CASE("The preview reads the nozzle temperature of a RepRapFirmware pellet tool", "[PelletZones]")
 {
+    // The same path as the application: the export fills the result that the preview draws.
+    Print                         print;
+    GCodeProcessorResult          result;
     const boost::filesystem::path path = boost::filesystem::temp_directory_path() / boost::filesystem::unique_path("pellet-%%%%%%.gcode");
-    {
-        boost::nowide::ofstream file(path.string());
-        file << slice({TestMesh::cube_20x20x20}, rrf_config());
-    }
-    GCodeProcessor processor;
-    processor.process_file(path.string());
-    const GCodeProcessorResult &result = processor.get_result();
+    init_and_process_print({TestMesh::cube_20x20x20}, print, rrf_config());
+    print.export_gcode(path.string(), &result, nullptr);
     boost::filesystem::remove(path);
 
     size_t extrusions = 0;
