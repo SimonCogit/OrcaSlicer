@@ -9590,6 +9590,30 @@ msgstr "La molette de la souris s'inverse lors du zoom"
 msgid "Enable SSL(MQTT)"
 msgstr "Activer SSL (MQTT)"
 
+# AI Translated
+msgid "Enter the password of the developer mode."
+msgstr "Entrez le mot de passe du mode développeur."
+
+# AI Translated
+msgid "The password is wrong."
+msgstr "Le mot de passe est incorrect."
+
+# AI Translated
+msgid "Choose a password for the developer mode. It will be asked each time the mode is enabled."
+msgstr "Choisissez un mot de passe pour le mode développeur. Il sera demandé à chaque activation de ce mode."
+
+# AI Translated
+msgid "The password cannot be empty."
+msgstr "Le mot de passe ne peut pas être vide."
+
+# AI Translated
+msgid "Enter the same password again."
+msgstr "Entrez à nouveau le même mot de passe."
+
+# AI Translated
+msgid "The two passwords are different."
+msgstr "Les deux mots de passe sont différents."
+
 msgid "Enable SSL(FTP)"
 msgstr "Activer SSL (FTP)"
 

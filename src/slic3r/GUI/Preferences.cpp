@@ -17,6 +17,8 @@
 #include "Widgets/RadioGroup.hpp"
 #include "slic3r/Utils/bambu_networking.hpp"
 #include "slic3r/Utils/NetworkAgent.hpp"
+#include "slic3r/Utils/PasswordHash.hpp"
+#include <wx/textdlg.h>
 #include "DownloadProgressDialog.hpp"
 
 #ifdef __WINDOWS__
@@ -954,6 +956,44 @@ void PreferencesDialog::set_dark_mode()
 #endif
 }
 
+// Orca: developer mode is protected by a password, chosen the first time the mode is enabled.
+static bool unlock_developer_mode(wxWindow *parent, AppConfig *app_config)
+{
+    static const std::string key   = "developer_mode_password";
+    const wxString           title = _L("Developer mode");
+
+    const std::string stored = app_config->get(key);
+    if (!stored.empty()) {
+        wxPasswordEntryDialog dialog(parent, _L("Enter the password of the developer mode."), title);
+        if (dialog.ShowModal() != wxID_OK)
+            return false;
+        if (Utils::check_password(into_u8(dialog.GetValue()), stored))
+            return true;
+        MessageDialog(parent, _L("The password is wrong."), title, wxICON_WARNING | wxOK).ShowModal();
+        return false;
+    }
+
+    wxPasswordEntryDialog first(parent, _L("Choose a password for the developer mode. It will be asked each time the mode is enabled."), title);
+    if (first.ShowModal() != wxID_OK)
+        return false;
+    if (first.GetValue().IsEmpty()) {
+        MessageDialog(parent, _L("The password cannot be empty."), title, wxICON_WARNING | wxOK).ShowModal();
+        return false;
+    }
+    wxPasswordEntryDialog second(parent, _L("Enter the same password again."), title);
+    if (second.ShowModal() != wxID_OK)
+        return false;
+    if (first.GetValue() != second.GetValue()) {
+        MessageDialog(parent, _L("The two passwords are different."), title, wxICON_WARNING | wxOK).ShowModal();
+        return false;
+    }
+    const std::string hash = Utils::hash_password(into_u8(first.GetValue()));
+    if (hash.empty())
+        return false;
+    app_config->set(key, hash);
+    return true;
+}
+
 wxBoxSizer *PreferencesDialog::create_item_checkbox(wxString title, wxString tooltip, std::string param, const wxString secondary_title, const wxString wiki_url)
 {
     auto tip = tooltip.IsEmpty() ? title : tooltip; // auto fill tooltips with title if its empty
@@ -979,6 +1019,11 @@ wxBoxSizer *PreferencesDialog::create_item_checkbox(wxString title, wxString too
 
      //// save config
     checkbox->Bind(wxEVT_TOGGLEBUTTON, [this, checkbox, param](wxCommandEvent &e) {
+        if (param == "developer_mode" && checkbox->GetValue() && !unlock_developer_mode(this, app_config)) {
+            checkbox->SetValue(false);
+            e.Skip();
+            return;
+        }
         app_config->set_bool(param, checkbox->GetValue());
         app_config->save();
 

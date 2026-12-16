@@ -329,6 +329,8 @@ DPIFrame(NULL, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, BORDERLESS_FRAME_
     }
 
     wxGetApp().app_config->set_bool("internal_developer_mode", false);
+    // Orca: developer mode is protected by a password, so it never stays enabled for the next session.
+    wxGetApp().app_config->set_bool("developer_mode", false);
 
     wxString max_recent_count_str = wxGetApp().app_config->get("max_recent_count");
     long max_recent_count = 18;
