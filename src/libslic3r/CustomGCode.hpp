@@ -19,6 +19,8 @@ enum Type
     Template,
     Custom,
     Unknown,
+    // Orca: layers on which the local heater is used. Last, because projects store the number.
+    LocalHeater,
 };
 
 struct Item
@@ -44,6 +46,7 @@ struct Item
     std::string extra;      // this field is used for the extra data like :
                             // - G-code text for the Type::Custom 
                             // - message text for the Type::PausePrint
+                            // - end of the range for the Type::LocalHeater, see local_heater_extra()
     void from_json(const nlohmann::json& j) {
         std::string type_str;
         j.at("type").get_to(type_str);
@@ -52,6 +55,7 @@ struct Item
             {"ToolChange",ToolChange},
             {"Template",Template},
             {"Custom",Custom},
+            {"LocalHeater",LocalHeater},
             {"Unknown",Unknown} };
         type = Unknown;
         if (str2type.find(type_str) != str2type.end())
@@ -123,6 +127,13 @@ extern void check_mode_for_custom_gcode_per_print_z(Info& info);
 // Return pairs of <print_z, 1-based extruder ID> sorted by increasing print_z from custom_gcode_per_print_z.
 // print_z corresponds to the first layer printed with the new extruder.
 std::vector<std::pair<double, unsigned int>> custom_tool_changes(const Info& custom_gcode_per_print_z, size_t num_extruders);
+
+// Orca: a LocalHeater item starts at its print_z. Its extra holds the print_z of the last heated layer, written as a G-code
+// comment because slicers that do not know this type copy extra to the G-code.
+std::string local_heater_extra(double end_print_z);
+double      local_heater_end(const Item &item);
+// Orca: is the layer between bottom_z and print_z in one of the ranges of the local heater?
+bool        local_heater_on_layer(const Info &info, double bottom_z, double print_z);
 
 } // namespace CustomGCode
 

@@ -472,6 +472,12 @@ static const t_config_enum_values s_keys_map_LocalHeaterMode = {
 };
 CONFIG_OPTION_ENUM_DEFINE_STATIC_MAPS(LocalHeaterMode)
 
+static const t_config_enum_values s_keys_map_LocalHeaterLayers = {
+    { "all",      lhlAll },
+    { "selected", lhlSelected }
+};
+CONFIG_OPTION_ENUM_DEFINE_STATIC_MAPS(LocalHeaterLayers)
+
 // BBS
 static const t_config_enum_values s_keys_map_BedType = {
     { "Default Plate",      btDefault },
@@ -4001,6 +4007,18 @@ void PrintConfigDef::init_fff_params()
     def->enum_labels = {L("Off"), L("Power"), L("Temperature")};
     def->mode = comSimple;
     def->set_default_value(new ConfigOptionEnumsGeneric{(int) lhmOff});
+
+    def = this->add("local_heater_layers", coEnums);
+    def->label = L("Heated layers");
+    def->full_label = L("Local heater layers");
+    def->tooltip = L("All layers: the local heater is used for the whole print.\n"
+                     "Selected in the preview: the local heater stays off, except on the layers chosen from the menu of the layer slider "
+                     "in the preview.");
+    def->enum_keys_map = &ConfigOptionEnum<LocalHeaterLayers>::get_enum_values();
+    def->enum_values = {"all", "selected"};
+    def->enum_labels = {L("All layers"), L("Selected in the preview")};
+    def->mode = comSimple;
+    def->set_default_value(new ConfigOptionEnumsGeneric{(int) lhlAll});
 
     def = this->add("local_heater_power_initial_layer", coInts);
     def->label = L("First layer");

@@ -3154,6 +3154,7 @@ void GCode::_do_export(Print& print, GCodeOutputStream &file, ThumbnailsGenerato
     // Orca: select the mode of the local heater while nothing moves. The heater stays off until the first layer.
     m_local_heater_mode   = lhmOff;
     m_local_heater_target = 0;
+    m_local_heater_layer_selected = false;
     if (print.config().support_local_heater.value)
         for (unsigned int filament_id : print.extruders())
             if (const int mode = print.config().local_heater_mode.get_at(filament_id); mode != lhmOff) {
@@ -4874,6 +4875,9 @@ LayerResult GCode::process_layer(
         m_second_layer_things_done = true;
     }
 
+    // Orca: the menu of the preview that selects layers is not available when printing by object.
+    m_local_heater_layer_selected = single_object_instance_idx == size_t(-1) &&
+        CustomGCode::local_heater_on_layer(print.model().get_curr_plate_custom_gcodes(), print_z - height, print_z);
     gcode += this->set_local_heater(m_writer.filament()->id(), first_layer);
 
     if (single_object_instance_idx == size_t(-1)) {
@@ -7790,9 +7794,10 @@ std::string GCode::set_local_heater(unsigned int filament_id, bool first_layer)
     // Filaments loaded before the first layer do not start the heater.
     if (m_layer_index < 0)
         return {};
-    // A filament that does not use the heater turns it off.
+    // A filament or a layer that does not use the heater turns it off.
     int target = 0;
-    if (m_config.local_heater_mode.get_at(filament_id) == m_local_heater_mode) {
+    if (m_config.local_heater_mode.get_at(filament_id) == m_local_heater_mode &&
+        (m_config.local_heater_layers.get_at(filament_id) == lhlAll || m_local_heater_layer_selected)) {
         if (m_local_heater_mode == lhmPower)
             target = (first_layer ? m_config.local_heater_power_initial_layer : m_config.local_heater_power).get_at(filament_id);
         else if (m_local_heater_mode == lhmTemperature)

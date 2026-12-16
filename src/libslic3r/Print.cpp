@@ -209,6 +209,7 @@ bool Print::invalidate_state_by_config_options(const ConfigOptionResolver & /* n
         "local_heater_max_power",
         "local_heater_max_temperature",
         "local_heater_mode",
+        "local_heater_layers",
         "local_heater_power_initial_layer",
         "local_heater_power",
         "local_heater_temperature_initial_layer",
@@ -1990,6 +1991,16 @@ StringObjectException Print::validate(StringObjectException *warning, Polygons* 
     if (!this->has_same_shrinkage_compensations()){
         warning->string = L("Filament shrinkage will not be used because filament shrinkage for the used filaments does not match.");
         warning->opt_key = "";
+    }
+    // Orca: the preview has no menu to choose layers when printing by object.
+    if (warning != nullptr && m_config.support_local_heater.value && m_config.print_sequence == PrintSequence::ByObject &&
+        std::any_of(extruders.begin(), extruders.end(), [this](unsigned int filament_id) {
+            return m_config.local_heater_mode.get_at(filament_id) != lhmOff && m_config.local_heater_layers.get_at(filament_id) == lhlSelected;
+        })) {
+        StringObjectException warningtemp;
+        warningtemp.string     = L("The local heater will stay off: its layers cannot be selected in the preview when printing by object.");
+        warningtemp.is_warning = true;
+        *warning               = warningtemp;
     }
     // Orca: last, because only one warning is shown and a wrong zone temperature can clog the extruder.
     if (warning != nullptr && m_config.pellet_modded_printer.value && m_config.pellet_heating_zones.value < 2 &&

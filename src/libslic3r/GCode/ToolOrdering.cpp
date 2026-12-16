@@ -1457,6 +1457,10 @@ void ToolOrdering::assign_custom_gcodes(const Print &print)
 	assert(print.config().print_sequence == PrintSequence::ByLayer);
 
     custom_gcode_per_print_z = print.model().get_curr_plate_custom_gcodes();
+    // Orca: these are ranges of layers rather than events. GCode::process_layer() reads them from the model.
+    auto &gcodes = custom_gcode_per_print_z.gcodes;
+    gcodes.erase(std::remove_if(gcodes.begin(), gcodes.end(),
+                                [](const CustomGCode::Item &item) { return item.type == CustomGCode::LocalHeater; }), gcodes.end());
 	if (custom_gcode_per_print_z.gcodes.empty())
 		return;
 

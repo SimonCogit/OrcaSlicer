@@ -143,6 +143,12 @@ protected:
     bool horizontal_slider(const char* str_id, int* v, int v_min, int v_max, const ImVec2& size, float scale = 1.0);
     void render_go_to_layer_dialog(); //menu
     void render_input_custom_gcode(std::string custom_gcode = ""); //menu
+    // Orca: layers of the local heater
+    enum class LocalHeaterState { Missing, NotSelectable, Selectable };
+    static LocalHeaterState local_heater_state();
+    int  local_heater_end_tick(const TickCode& tick);
+    void open_local_heater_window(const TickCode* tick = nullptr); //menu
+    void render_local_heater_window(); //menu
     void render_menu();
     void render_add_menu(); //menu
     void render_edit_menu(const TickCode& tick); //menu
@@ -192,6 +198,7 @@ private:
     bool m_show_menu          = false; //menu
     bool m_show_custom_gcode_window = false; //menu
     bool m_show_go_to_layer_dialog = false; //menu
+    bool m_show_local_heater_window = false; //menu
     bool m_force_mode_apply   = true;
     bool m_is_wipe_tower      = false; // This flag indicates that there is multiple extruder print with wipe tower
     bool m_is_spiral_vase     = false;
@@ -236,6 +243,9 @@ private:
 
     char m_custom_gcode[1024] = { 0 }; //menu
     char m_layer_number[64] = { 0 }; //menu
+    char m_local_heater_first[16] = { 0 }; //menu
+    char m_local_heater_last[16]  = { 0 }; //menu
+    int  m_local_heater_edited_tick = -1; //menu
 };
 
 }

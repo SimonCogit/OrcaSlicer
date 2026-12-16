@@ -4491,6 +4491,7 @@ void GCodeViewer::render_legend(float &legend_height, int canvas_width, int canv
         std::string cgcode_toolchange_str = _u8L("Tool Change");
         std::string cgcode_custom_str = _u8L("Custom");
         std::string cgcode_unknown_str = _u8L("Unknown");
+        std::string cgcode_local_heater_str = _u8L("Local heater");
 
         // Get longest String
         max_len += std::max(ImGui::CalcTextSize(cgcode_title_str.c_str()).x,
@@ -4501,6 +4502,10 @@ void GCodeViewer::render_legend(float &legend_height, int canvas_width, int canv
                                                                                   ImGui::CalcTextSize(cgcode_unknown_str.c_str()).x))))
 
         );
+
+        if (std::any_of(custom_gcode_per_print_z.begin(), custom_gcode_per_print_z.end(),
+                        [](const CustomGCode::Item &item) { return item.type == CustomGCode::LocalHeater; }))
+            max_len = std::max(max_len, window_padding + 2 * ImGui::GetStyle().ItemSpacing.x + ImGui::CalcTextSize(cgcode_local_heater_str.c_str()).x);
 
         ImGui::Dummy(ImVec2(0.0f, ImGui::GetFontSize() * 0.1));
         ImGui::Dummy({window_padding, window_padding});
@@ -4523,6 +4528,7 @@ void GCodeViewer::render_legend(float &legend_height, int canvas_width, int canv
             case Template: imgui.text(cgcode_template_str); break;
             case ToolChange: imgui.text(cgcode_toolchange_str); break;
             case Custom: imgui.text(cgcode_custom_str); break;
+            case LocalHeater: imgui.text(cgcode_local_heater_str); break;
             default: imgui.text(cgcode_unknown_str); break;
             }
             ImGui::SameLine(max_len);

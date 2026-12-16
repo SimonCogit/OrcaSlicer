@@ -1314,7 +1314,7 @@ static std::vector<std::string> s_Preset_filament_options {/*"filament_colour", 
     "filament_tower_interface_print_temp",
     "nozzle_temperature", "nozzle_temperature_initial_layer",
     // Orca: local heater
-    "local_heater_mode", "local_heater_power_initial_layer", "local_heater_power", "local_heater_temperature_initial_layer", "local_heater_temperature",
+    "local_heater_mode", "local_heater_layers", "local_heater_power_initial_layer", "local_heater_power", "local_heater_temperature_initial_layer", "local_heater_temperature",
     // Orca: additional heating zones of pellet extruders
     "pellet_middle_temperature", "pellet_middle_temperature_initial_layer", "pellet_top_temperature", "pellet_top_temperature_initial_layer",
     // BBS

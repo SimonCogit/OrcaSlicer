@@ -1,5 +1,8 @@
 #include "IMSlider.hpp"
 #include "libslic3r/GCode.hpp"
+#include "libslic3r/PresetBundle.hpp"
+#include "libslic3r/PrintConfig.hpp"
+#include "format.hpp"
 #include "GUI_App.hpp"
 #include "NotificationManager.hpp"
 #include "Widgets/StateColor.hpp"
@@ -7,6 +10,10 @@
 #define IMGUI_DEFINE_MATH_OPERATORS
 #endif
 #include <imgui/imgui_internal.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <string>
 
 namespace Slic3r {
 
@@ -343,6 +350,7 @@ void IMSlider::SetModeAndOnlyExtruder(const bool is_one_extruder_printed_model, 
     m_show_menu = false;
     m_show_custom_gcode_window = false;
     m_show_go_to_layer_dialog = false;
+    m_show_local_heater_window = false;
 }
 
 void IMSlider::SetExtruderColors( const std::vector<std::string>& extruder_colors)
@@ -448,7 +456,7 @@ bool IMSlider::check_ticks_changed_event(Type type)
 // switch on/off one layer mode
 bool IMSlider::switch_one_layer_mode()
 {
-    if (m_show_custom_gcode_window)
+    if (m_show_custom_gcode_window || m_show_local_heater_window)
         return false;
 
     m_is_one_layer = !m_is_one_layer;
@@ -670,6 +678,9 @@ void IMSlider::draw_custom_label_block(const ImVec2 anchor, Type type)
     case Custom:
         label = _L("Custom");
         break;
+    case LocalHeater:
+        label = _L("Heater");
+        break;
     case Unknown:
         break;
     default:
@@ -738,6 +749,14 @@ void IMSlider::draw_ticks(const ImRect& slideable_region) {
         ++tick_it;
     }
 
+    // Orca: mark the layers of the local heater beside the groove.
+    for (const TickCode& tick : m_ticks.ticks)
+        if (tick.type == LocalHeater) {
+            const float x = slideable_region.GetCenter().x + tick_offset.y;
+            ImGui::RenderFrame(ImVec2(x - 4.0f * m_scale, get_tick_pos(local_heater_end_tick(tick)) - tick_width),
+                               ImVec2(x - 1.0f * m_scale, get_tick_pos(tick.tick)), IM_COL32(255, 111, 0, 255), false);
+        }
+
     tick_it = m_ticks.ticks.begin();
     while (tick_it != m_ticks.ticks.end())
     {
@@ -755,7 +774,7 @@ void IMSlider::draw_ticks(const ImRect& slideable_region) {
             ImVec2      icon_pos     = ImVec2(slideable_region.GetCenter().x + icon_offset.x, tick_pos - icon_offset.y);
             button_with_pos(pause_icon_id, icon_size, icon_pos);
         }
-        if (tick_it->type == Custom || tick_it->type == Template) {
+        if (tick_it->type == Custom || tick_it->type == Template || tick_it->type == LocalHeater) {
             ImTextureID custom_icon_id = m_custom_icon_id;
             ImVec2      icon_pos = ImVec2(slideable_region.GetCenter().x + icon_offset.x, tick_pos - icon_offset.y);
             button_with_pos(custom_icon_id, icon_size, icon_pos);
@@ -828,6 +847,9 @@ void IMSlider::show_tooltip(const TickCode& tick){
         break;
     case CustomGCode::Custom:
         show_tooltip(time_str + _u8L("Custom G-code:") + " \"" + tick.extra + "\"");
+        break;
+    case CustomGCode::LocalHeater:
+        show_tooltip(time_str + format(_u8L("Local heater on from layer %1% to layer %2%"), tick.tick + 1, local_heater_end_tick(tick) + 1));
         break;
     default:
         break;
@@ -1453,6 +1475,138 @@ void IMSlider::render_go_to_layer_dialog()
     imgui.pop_menu_style();
 }
 
+// The filament settings choose the power or the temperature. The preview only selects the layers.
+IMSlider::LocalHeaterState IMSlider::local_heater_state()
+{
+    const DynamicPrintConfig config = wxGetApp().preset_bundle->full_config();
+    if (!config.opt_bool("support_local_heater"))
+        return LocalHeaterState::Missing;
+    const auto *modes  = config.option<ConfigOptionEnumsGeneric>("local_heater_mode");
+    const auto *layers = config.option<ConfigOptionEnumsGeneric>("local_heater_layers");
+    for (size_t i = 0; i < modes->values.size(); ++i)
+        if (modes->get_at(i) != lhmOff && layers->get_at(i) == lhlSelected)
+            return LocalHeaterState::Selectable;
+    return LocalHeaterState::NotSelectable;
+}
+
+int IMSlider::local_heater_end_tick(const TickCode& tick)
+{
+    const int end = get_tick_from_value(local_heater_end(CustomGCode::Item{m_values[tick.tick], tick.type, tick.extruder, tick.color, tick.extra}), true);
+    // The print may have become lower than the end of the range.
+    return end < 0 ? m_max_value : std::max(end, tick.tick);
+}
+
+void IMSlider::open_local_heater_window(const TickCode* tick)
+{
+    // Propose the layers shown by the slider, or from the current layer to the last one.
+    int first = m_selection == ssLower || !is_lower_at_min() ? m_lower_value : m_higher_value;
+    int last  = m_selection != ssLower && !is_lower_at_min() ? m_higher_value : m_max_value;
+    if (tick != nullptr) {
+        first = tick->tick;
+        last  = local_heater_end_tick(*tick);
+    }
+    m_local_heater_edited_tick = tick != nullptr ? tick->tick : -1;
+    ::snprintf(m_local_heater_first, sizeof(m_local_heater_first), "%d", first + 1);
+    ::snprintf(m_local_heater_last, sizeof(m_local_heater_last), "%d", last + 1);
+    m_show_local_heater_window = true;
+}
+
+void IMSlider::render_local_heater_window()
+{
+    if (!m_show_local_heater_window)
+        return;
+    const std::string title = _u8L("Turn On Local Heater");
+    ImGui::OpenPopup(title.c_str());
+
+    ImGuiWrapper& imgui = *wxGetApp().imgui();
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+
+    imgui.push_menu_style(m_scale);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20, 10) * m_scale);
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 12.f * m_scale);
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10, 3) * m_scale);
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(10, 7) * m_scale);
+    ImGui::PushStyleColor(ImGuiCol_TitleBgActive, m_is_dark ? ImVec4(54 / 255.0f, 54 / 255.0f, 60 / 255.0f, 1.00f) : ImVec4(245 / 255.0f, 245 / 255.0f, 245 / 255.0f, 1.00f));
+    ImGui::GetCurrentContext()->DimBgRatio = 1.0f;
+    const int windows_flag = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoResize |
+                             ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
+    if (ImGui::BeginPopupModal(title.c_str(), NULL, windows_flag)) {
+        auto close = [this]() {
+            m_show_local_heater_window = false;
+            ImGui::CloseCurrentPopup();
+        };
+
+        imgui.text(format(_u8L("Layers to heat, from %1% to %2%:"), m_min_value + 1, m_max_value + 1));
+        const std::string first_label = _u8L("From layer");
+        const std::string last_label  = _u8L("To layer");
+        const float input_x = std::max(ImGui::CalcTextSize(first_label.c_str()).x, ImGui::CalcTextSize(last_label.c_str()).x) + 35.f * m_scale;
+        ImGui::AlignTextToFramePadding();
+        imgui.text(first_label);
+        ImGui::SameLine(input_x);
+        if (ImGui::IsWindowAppearing()) {
+            wxGetApp().plater()->get_current_canvas3D()->force_set_focus();
+            ImGui::SetKeyboardFocusHere(0);
+        }
+        ImGui::SetNextItemWidth(80.f * m_scale);
+        ImGui::InputText("##local_heater_first", m_local_heater_first, sizeof(m_local_heater_first), ImGuiInputTextFlags_CharsDecimal);
+        ImGui::AlignTextToFramePadding();
+        imgui.text(last_label);
+        ImGui::SameLine(input_x);
+        ImGui::SetNextItemWidth(80.f * m_scale);
+        ImGui::InputText("##local_heater_last", m_local_heater_last, sizeof(m_local_heater_last), ImGuiInputTextFlags_CharsDecimal);
+
+        // Returns -1 for anything but the number of a layer of this print.
+        auto parse_layer = [this](const char* text) {
+            const std::string layer(text);
+            if (layer.empty() || layer.size() > 7 || layer.find_first_not_of("0123456789") != std::string::npos)
+                return -1;
+            const int tick = std::stoi(layer) - 1;
+            return tick >= m_min_value && tick <= m_max_value ? tick : -1;
+        };
+        const int  first    = parse_layer(m_local_heater_first);
+        const int  last     = parse_layer(m_local_heater_last);
+        const auto occupied = m_ticks.ticks.find(TickCode{first});
+        const bool is_free  = first < 0 || occupied == m_ticks.ticks.end() || occupied->type == LocalHeater;
+        const bool valid    = first >= 0 && last >= first && is_free;
+        // Always one line, so that the window keeps its size.
+        imgui.text(!is_free ? _u8L("The first layer already has a pause or a G-code.") :
+                   !valid   ? _u8L("Enter two layers of this print, in order.") :
+                              _u8L("The value comes from the filament settings."));
+
+        ImGui::NewLine();
+        ImGui::SameLine(GImGui->Style.WindowPadding.x * 5);
+        imgui.push_confirm_button_style();
+        if (!valid) {
+            ImGui::PushItemFlag(ImGuiItemFlags_Disabled, true);
+            imgui.push_button_disable_style();
+        }
+        if (imgui.bbl_button(_L("OK")) || (valid && ImGui::IsKeyDown(ImGui::GetKeyIndex(ImGuiKey_Enter)))) {
+            if (m_local_heater_edited_tick >= 0)
+                m_ticks.ticks.erase(TickCode{m_local_heater_edited_tick});
+            m_ticks.ticks.erase(TickCode{first});
+            m_ticks.ticks.emplace(TickCode{first, LocalHeater, std::max<int>(1, m_only_extruder), "", local_heater_extra(m_values[last])});
+            post_ticks_changed_event(LocalHeater);
+            close();
+        }
+        if (!valid) {
+            ImGui::PopItemFlag();
+            imgui.pop_button_disable_style();
+        }
+        imgui.pop_confirm_button_style();
+
+        ImGui::SameLine();
+        imgui.push_cancel_button_style();
+        if (imgui.bbl_button(_L("Cancel")) || ImGui::IsKeyDown(ImGui::GetKeyIndex(ImGuiKey_Escape)))
+            close();
+        imgui.pop_cancel_button_style();
+
+        ImGui::EndPopup();
+    }
+    ImGui::PopStyleVar(4);
+    ImGui::PopStyleColor();
+    imgui.pop_menu_style();
+}
+
 void IMSlider::render_menu() {
     if (!m_menu_enable)
         return;
@@ -1478,6 +1632,7 @@ void IMSlider::render_menu() {
 
     render_input_custom_gcode(custom_code);
     render_go_to_layer_dialog();
+    render_local_heater_window();
 }
 
 void IMSlider::render_add_menu()
@@ -1508,6 +1663,17 @@ void IMSlider::render_add_menu()
                     add_code_as_tick(Template);
                 }
                 if (hovered) { show_tooltip(_u8L("Insert template custom G-code at the beginning of this layer.")); }
+            }
+
+            if (const LocalHeaterState state = local_heater_state(); state != LocalHeaterState::Missing) {
+                if (menu_item_with_icon(_u8L("Turn On Local Heater").c_str(), "", ImVec2(0, 0), 0, false,
+                                        menu_item_enable && state == LocalHeaterState::Selectable))
+                    open_local_heater_window();
+                // The tooltip also explains why the item is disabled.
+                if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                    show_tooltip(state == LocalHeaterState::Selectable ?
+                        _u8L("Choose the layers on which the local heater is on.") :
+                        _u8L("In the filament settings, choose a mode for the local heater and set \"Heated layers\" to \"Selected in the preview\"."));
             }
 
             if (menu_item_with_icon(_u8L("Jump to Layer").c_str(), "")) {
@@ -1563,6 +1729,14 @@ void IMSlider::render_edit_menu(const TickCode& tick)
                 m_show_custom_gcode_window = true;
             }
             if (menu_item_with_icon(_u8L("Delete Custom G-code").c_str(), "")) {
+                delete_tick(tick);
+            }
+            break;
+        case CustomGCode::LocalHeater:
+            if (menu_item_with_icon(_u8L("Edit Local Heater Layers").c_str(), "")) {
+                open_local_heater_window(&tick);
+            }
+            if (menu_item_with_icon(_u8L("Delete Local Heater Layers").c_str(), "")) {
                 delete_tick(tick);
             }
             break;

@@ -6,6 +6,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "libslic3r/CustomGCode.hpp"
@@ -110,6 +111,94 @@ TEST_CASE("Local heater is off during a pause inserted in the print", "[LocalHea
     print.apply(model, heater_config("power"));
     REQUIRE(heater_lines(gcode(print)) == std::vector<std::string>{"M98 P\"/macros/mode_puissance.g\"", "M42 P10 S0", "START_MARK",
         "M42 P10 S0.45", "M42 P10 S0", "PAUSE_MARK", "M42 P10 S0.45", "M42 P10 S0", "END_MARK"});
+}
+
+namespace {
+
+// The target of the heater on each layer of a 20 mm cube with layers of 0.2 mm, for ranges of print_z.
+std::vector<std::string> targets_by_layer(DynamicPrintConfig config, const std::vector<std::pair<double, double>> &ranges,
+                                          std::vector<CustomGCode::Item> items = {}, std::string *out = nullptr)
+{
+    config.set_deserialize_strict({{"layer_height", "0.2"}, {"initial_layer_print_height", "0.2"}});
+    for (const auto &[first, last] : ranges)
+        items.push_back({first, CustomGCode::LocalHeater, 1, "", CustomGCode::local_heater_extra(last)});
+    std::sort(items.begin(), items.end());
+    Print print;
+    Model model;
+    init_print({TestMesh::cube_20x20x20}, print, model, config);
+    model.plates_custom_gcodes[model.curr_plate_index] = {CustomGCode::SingleExtruder, items};
+    print.apply(model, config);
+    const std::string gcode = Slic3r::Test::gcode(print);
+    if (out != nullptr)
+        *out = gcode;
+
+    std::istringstream       stream(gcode);
+    std::vector<std::string> targets;
+    std::string              target;
+    for (std::string line; std::getline(stream, line);) {
+        if (line.rfind("M42 P10 ", 0) == 0)
+            target = line.substr(8);
+        if (line.rfind(";LAYER_CHANGE", 0) == 0 || line.rfind("; CHANGE_LAYER", 0) == 0)
+            targets.emplace_back();
+        else if (!targets.empty() && line.rfind("G1 ", 0) == 0 && line.find(" E") != std::string::npos)
+            targets.back() = target;
+    }
+    return targets;
+}
+
+} // namespace
+
+TEST_CASE("Local heater is only on for the layers selected in the preview", "[LocalHeater]")
+{
+    DynamicPrintConfig config = heater_config("power");
+    config.set_deserialize_strict({{"local_heater_layers", "selected"}});
+    // Layers 20 to 60, then 80 to 90, counted from 1.
+    std::string                    gcode;
+    const std::vector<std::string> targets = targets_by_layer(config, {{4.0, 12.0}, {16.0, 18.0}}, {}, &gcode);
+    REQUIRE(targets.size() == 100);
+    for (size_t layer = 1; layer <= targets.size(); ++layer) {
+        CAPTURE(layer);
+        REQUIRE(targets[layer - 1] == ((layer >= 20 && layer <= 60) || (layer >= 80 && layer <= 90) ? "S0.45" : "S0"));
+    }
+    // The end of the range is only information for the project.
+    REQUIRE(gcode.find("LOCAL_HEATER_END") == std::string::npos);
+}
+
+TEST_CASE("Local heater stays off when no layer is selected in the preview", "[LocalHeater]")
+{
+    DynamicPrintConfig config = heater_config("power");
+    config.set_deserialize_strict({{"local_heater_layers", "selected"}});
+    const std::vector<std::string> targets = targets_by_layer(config, {});
+    REQUIRE(std::all_of(targets.begin(), targets.end(), [](const std::string &t) { return t == "S0"; }));
+}
+
+TEST_CASE("Local heater ignores the selected layers when it is used for the whole print", "[LocalHeater]")
+{
+    const std::vector<std::string> targets = targets_by_layer(heater_config("power"), {{4.0, 12.0}});
+    REQUIRE(std::count(targets.begin(), targets.end(), "S0.45") == 99);
+}
+
+TEST_CASE("Local heater layers do not hide a pause inside their range", "[LocalHeater]")
+{
+    DynamicPrintConfig config = heater_config("power");
+    config.set_deserialize_strict({{"local_heater_layers", "selected"}});
+    std::string gcode;
+    targets_by_layer(config, {{4.0, 12.0}}, {{8.0, CustomGCode::PausePrint, 1, "", ""}}, &gcode);
+    REQUIRE(heater_lines(gcode) == std::vector<std::string>{"M98 P\"/macros/mode_puissance.g\"", "M42 P10 S0", "START_MARK",
+        "M42 P10 S0.45", "M42 P10 S0", "PAUSE_MARK", "M42 P10 S0.45", "M42 P10 S0", "END_MARK"});
+}
+
+TEST_CASE("Local heater range survives another layer height and a damaged project", "[LocalHeater]")
+{
+    using namespace CustomGCode;
+    const Info info{SingleExtruder, {{4.0, LocalHeater, 1, "", local_heater_extra(12.0)}}};
+    REQUIRE(local_heater_end(info.gcodes.front()) == 12.0);
+    // Layers of 0.3 mm: the first top at or above each limit.
+    REQUIRE_FALSE(local_heater_on_layer(info, 3.6, 3.9));
+    REQUIRE(local_heater_on_layer(info, 3.9, 4.2));
+    REQUIRE(local_heater_on_layer(info, 11.7, 12.0));
+    REQUIRE_FALSE(local_heater_on_layer(info, 12.0, 12.3));
+    REQUIRE(local_heater_end({4.0, LocalHeater, 1, "", "unreadable"}) == 4.0);
 }
 
 TEST_CASE("Local heater limits are checked before slicing", "[LocalHeater]")

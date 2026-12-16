@@ -4027,6 +4027,7 @@ void TabFilament::build()
         // Orca: local heater
         optgroup = page->new_optgroup(L("Local heater"), L"param_temperature");
         optgroup->append_single_option_line("local_heater_mode");
+        optgroup->append_single_option_line("local_heater_layers");
         line = { L("Power"), L("Power of the local heater, in percent of the power of the lamps") };
         line.append_option(optgroup->get_option("local_heater_power_initial_layer"));
         line.append_option(optgroup->get_option("local_heater_power"));
@@ -4413,6 +4414,7 @@ void TabFilament::toggle_options()
         const bool has_local_heater  = printer_cfg.opt_bool("support_local_heater");
         const int  local_heater_mode = m_config->option<ConfigOptionEnumsGeneric>("local_heater_mode")->get_at(0);
         toggle_line("local_heater_mode", has_local_heater);
+        toggle_line("local_heater_layers", has_local_heater && local_heater_mode != lhmOff);
         toggle_line("local_heater_power_initial_layer", has_local_heater && local_heater_mode == lhmPower);
         toggle_line("local_heater_temperature_initial_layer", has_local_heater && local_heater_mode == lhmTemperature);
 

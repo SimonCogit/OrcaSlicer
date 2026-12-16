@@ -681,6 +681,8 @@ private:
     // Orca: mode selected for the print and target last sent to the local heater.
     LocalHeaterMode m_local_heater_mode{lhmOff};
     int             m_local_heater_target{0};
+    // Orca: the current layer was selected in the preview.
+    bool            m_local_heater_layer_selected{false};
     std::string     local_heater_gcode(bool start);
 
     // Orca: targets last sent to the middle and top zones of each pellet extruder.

@@ -2,6 +2,11 @@
 #include "Config.hpp"
 #include "GCode.hpp"
 #include "GCodeWriter.hpp"
+#include "LocalesUtils.hpp"
+
+#include <algorithm>
+#include <string>
+#include <string_view>
 
 namespace Slic3r {
 
@@ -55,6 +60,30 @@ extern void check_mode_for_custom_gcode_per_print_z(Info& info)
     }
 
     info.mode = is_single_extruder ? SingleExtruder : MultiExtruder;
+}
+
+static constexpr const char *LOCAL_HEATER_END = ";LOCAL_HEATER_END:";
+
+std::string local_heater_extra(double end_print_z)
+{
+    return LOCAL_HEATER_END + float_to_string_decimal_point(end_print_z, 5);
+}
+
+double local_heater_end(const Item &item)
+{
+    const size_t prefix = std::string_view(LOCAL_HEATER_END).size();
+    // An unreadable end leaves a range of one layer.
+    return item.extra.rfind(LOCAL_HEATER_END, 0) == 0 ? std::max(item.print_z, string_to_double_decimal_point(item.extra.substr(prefix))) :
+                                                        item.print_z;
+}
+
+bool local_heater_on_layer(const Info &info, double bottom_z, double print_z)
+{
+    // The preview reads the heights of the layers from the G-code, which has three decimals.
+    constexpr double tolerance = 0.002;
+    return std::any_of(info.gcodes.begin(), info.gcodes.end(), [bottom_z, print_z](const Item &item) {
+        return item.type == LocalHeater && print_z > item.print_z - tolerance && bottom_z < local_heater_end(item) - tolerance;
+    });
 }
 
 // Return pairs of <print_z, 1-based extruder ID> sorted by increasing print_z from custom_gcode_per_print_z.

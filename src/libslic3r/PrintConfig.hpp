@@ -317,6 +317,12 @@ enum LocalHeaterMode {
     lhmTemperature
 };
 
+// Orca: layers on which a filament uses the local heater
+enum LocalHeaterLayers {
+    lhlAll = 0,
+    lhlSelected
+};
+
 // BBS
 enum BedType {
     btDefault = 0,
@@ -1671,6 +1677,7 @@ PRINT_CONFIG_CLASS_DERIVED_DEFINE(
     ((ConfigOptionInt,                 local_heater_max_power))
     ((ConfigOptionInt,                 local_heater_max_temperature))
     ((ConfigOptionEnumsGeneric,        local_heater_mode))
+    ((ConfigOptionEnumsGeneric,        local_heater_layers))
     ((ConfigOptionInts,                local_heater_power_initial_layer))
     ((ConfigOptionInts,                local_heater_power))
     ((ConfigOptionInts,                local_heater_temperature_initial_layer))

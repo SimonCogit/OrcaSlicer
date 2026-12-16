@@ -17167,6 +17167,88 @@ msgid "This pellet printer is set to one heating zone: all heaters of the tool w
 msgstr "Cette imprimante à pellets est réglée sur une seule zone de chauffe : toutes les chauffes de l’outil seront mises à la température de la buse. Pour utiliser trois zones, décochez puis recochez l’option « Imprimante à pellets » dans les paramètres de l’imprimante. Le nombre de zones lui-même s’affiche en mode développeur."
 
 # AI Translated
+msgid "Heated layers"
+msgstr "Couches chauffées"
+
+# AI Translated
+msgid "Local heater layers"
+msgstr "Couches de la chauffe locale"
+
+# AI Translated
+msgid ""
+"All layers: the local heater is used for the whole print.\n"
+"Selected in the preview: the local heater stays off, except on the layers chosen from the menu of the layer slider in the preview."
+msgstr ""
+"Toutes les couches : la chauffe locale est utilisée pendant toute l’impression.\n"
+"Choisies dans l’aperçu : la chauffe locale reste éteinte, sauf sur les couches choisies depuis le menu de la barre des couches, dans l’aperçu."
+
+# AI Translated
+msgid "All layers"
+msgstr "Toutes les couches"
+
+# AI Translated
+msgid "Selected in the preview"
+msgstr "Choisies dans l’aperçu"
+
+# AI Translated
+msgid "The local heater will stay off: its layers cannot be selected in the preview when printing by object."
+msgstr "La chauffe locale restera éteinte : ses couches ne peuvent pas être choisies dans l’aperçu en impression par objet."
+
+# AI Translated
+msgid "Heater"
+msgstr "Chauffe"
+
+# AI Translated
+#, boost-format
+msgid "Local heater on from layer %1% to layer %2%"
+msgstr "Chauffe locale allumée de la couche %1% à la couche %2%"
+
+# AI Translated
+msgid "Turn On Local Heater"
+msgstr "Allumer la chauffe locale"
+
+# AI Translated
+#, boost-format
+msgid "Layers to heat, from %1% to %2%:"
+msgstr "Couches à chauffer, entre %1% et %2% :"
+
+# AI Translated
+msgid "From layer"
+msgstr "De la couche"
+
+# AI Translated
+msgid "To layer"
+msgstr "À la couche"
+
+# AI Translated
+msgid "The first layer already has a pause or a G-code."
+msgstr "La première couche contient déjà une pause ou un G-code."
+
+# AI Translated
+msgid "Enter two layers of this print, in order."
+msgstr "Indiquez deux couches de cette impression, dans l’ordre."
+
+# AI Translated
+msgid "The value comes from the filament settings."
+msgstr "La valeur vient des paramètres du filament."
+
+# AI Translated
+msgid "Choose the layers on which the local heater is on."
+msgstr "Choisir les couches sur lesquelles la chauffe locale est allumée."
+
+# AI Translated
+msgid "In the filament settings, choose a mode for the local heater and set \"Heated layers\" to \"Selected in the preview\"."
+msgstr "Dans les paramètres du filament, choisissez un mode de chauffe locale et réglez « Couches chauffées » sur « Choisies dans l’aperçu »."
+
+# AI Translated
+msgid "Edit Local Heater Layers"
+msgstr "Modifier les couches de la chauffe locale"
+
+# AI Translated
+msgid "Delete Local Heater Layers"
+msgstr "Supprimer les couches de la chauffe locale"
+
+# AI Translated
 msgid "Local heater"
 msgstr "Chauffe locale"
 
