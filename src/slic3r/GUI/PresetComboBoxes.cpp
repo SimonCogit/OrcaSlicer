@@ -405,7 +405,7 @@ void PresetComboBox::update(std::string select_preset_name)
     for (size_t i = presets.front().is_visible ? 0 : m_collection->num_default_presets(); i < presets.size(); ++i)
     {
         const Preset& preset = presets[i];
-        if (!m_show_all && (!preset.is_visible || !preset.is_compatible))
+        if ((!m_show_all && (!preset.is_visible || !preset.is_compatible)) || (wxGetApp().is_preset_hidden(preset) && !preset.is_visible))
             continue;
 
         // marker used for disable incompatible printer models for the selected physical printer
@@ -1176,7 +1176,8 @@ void PlaterPresetComboBox::update()
                             m_type == Preset::TYPE_PRINTER && m_preset_bundle->physical_printers.has_selection() ? false :
                             i == m_collection->get_selected_idx();
 
-        if (!is_selected && !preset.is_visible)
+        // A hidden preset stays visible while another filament of the plate uses it, but only that filament lists it.
+        if (!is_selected && (!preset.is_visible || wxGetApp().is_preset_hidden(preset)))
         {
             continue;
         }
@@ -1690,6 +1691,8 @@ void TabPresetComboBox::update()
     {
         const Preset& preset = presets[i];
         if (!preset.is_visible || (!show_incompatible && !preset.is_compatible && i != idx_selected))
+            continue;
+        if (i != idx_selected && wxGetApp().is_preset_hidden(preset))
             continue;
 
         // marker used for disable incompatible printer models for the selected physical printer

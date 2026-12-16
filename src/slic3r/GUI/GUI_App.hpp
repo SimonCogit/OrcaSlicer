@@ -577,6 +577,8 @@ public:
     Tab*            get_layer_tab();
     ConfigOptionMode get_saved_mode();
     ConfigOptionMode get_mode();
+    // Orca: is this a preset for developer mode only, while the mode is off?
+    bool            is_preset_hidden(const Preset &preset) { return preset.is_developer_only() && get_mode() != comDevelop; }
     std::string     get_saved_mode_str();
     std::string     get_mode_str();
     void            save_mode(const /*ConfigOptionMode*/int mode) ;

@@ -4,6 +4,7 @@
 #include "MainFrame.hpp"
 #include "Plater.hpp"
 #include "MsgDialog.hpp"
+#include "Tab.hpp"
 #include "I18N.hpp"
 #include "libslic3r/AppConfig.hpp"
 #include "libslic3r/Format/DRC.hpp"
@@ -1101,6 +1102,10 @@ wxBoxSizer *PreferencesDialog::create_item_checkbox(wxString title, wxString too
 
         if (param == "developer_mode") {
             m_developer_mode_def = app_config->get("developer_mode");
+            wxGetApp().preset_bundle->filaments.show_developer_presets(checkbox->GetValue());
+            wxGetApp().plater()->sidebar().update_presets(Preset::TYPE_FILAMENT);
+            if (Tab *tab = wxGetApp().get_tab(Preset::TYPE_FILAMENT))
+                tab->update_tab_ui();
             Slic3r::GUI::wxGetApp().update_mode();
         }
 

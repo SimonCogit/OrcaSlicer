@@ -2729,6 +2729,7 @@ void PresetBundle::load_selections(AppConfig &config, const PresetPreferences& p
     // Update visibility of filament and sla material presets
     this->load_installed_filaments(config);
     this->load_installed_sla_materials(config);
+    this->filaments.show_developer_presets(config.get_bool("developer_mode"));
 
     // Parse the initial print / filament / printer profile names.
     // std::string initial_sla_print_profile_name    = remove_ini_suffix(config.get("presets", PRESET_SLA_PRINT_NAME));
@@ -2788,6 +2789,10 @@ void PresetBundle::load_selections(AppConfig &config, const PresetPreferences& p
         if (f_name.empty())
             break;
         this->filament_presets.emplace_back(remove_ini_suffix(f_name));
+        // Orca: the last session may have ended with a filament that is only listed in developer mode.
+        if (const Preset *filament = this->filaments.find_preset(this->filament_presets.back()); filament != nullptr &&
+            filament->is_developer_only() && !filament->is_visible)
+            this->filament_presets.back() = this->filament_presets.front();
     }
 
     update_filament_count();

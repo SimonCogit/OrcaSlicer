@@ -2473,6 +2473,12 @@ void PrintConfigDef::init_fff_params()
     def->set_default_value(new ConfigOptionStrings{ "#F2754E" });
 
     // PS
+    def = this->add("developer_only", coBools);
+    def->label = L("Developer mode only");
+    def->tooltip = L("This filament preset is only listed in developer mode. Its file and the projects that use it remain readable.");
+    def->mode = comDevelop;
+    def->set_default_value(new ConfigOptionBools{false});
+
     def = this->add("filament_notes", coStrings);
     def->label = L("Filament notes");
     def->tooltip = L("You can put your notes regarding the filament here.");

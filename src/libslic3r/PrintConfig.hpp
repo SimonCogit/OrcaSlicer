@@ -1657,6 +1657,7 @@ PRINT_CONFIG_CLASS_DERIVED_DEFINE(
     ((ConfigOptionInts,                ironing_fan_speed))
     // Orca: notes for profiles from PrusaSlicer
     ((ConfigOptionStrings,             filament_notes))
+    ((ConfigOptionBools,               developer_only))
     ((ConfigOptionString,              notes))
     ((ConfigOptionString,              printer_notes))
 

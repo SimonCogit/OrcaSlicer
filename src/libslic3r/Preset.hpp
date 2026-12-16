@@ -244,6 +244,12 @@ public:
     bool                is_project_embedded = false;
     ConfigSubstitutions *loading_substitutions{nullptr};
     bool                is_user() const { return ! this->is_default && ! this->is_system && ! this->is_project_embedded && ! this->is_from_bundle(); }
+    // Orca: listed in developer mode only, see PresetCollection::show_developer_presets().
+    bool                is_developer_only() const
+    {
+        const auto *opt = type == TYPE_FILAMENT ? config.option<ConfigOptionBools>("developer_only") : nullptr;
+        return opt != nullptr && !opt->values.empty() && opt->values.front();
+    }
     bool                can_overwrite() const { return ! this->is_default && ! this->is_system && ! this->is_from_bundle(); }
     //bool                is_user() const { return ! this->is_default && ! this->is_system; }
 
@@ -737,6 +743,9 @@ public:
 
     std::vector<std::string> diameters_of_selected_printer();
 
+    // Orca: list the presets marked as developer_only or hide them. The selected preset is always visible.
+    void            show_developer_presets(bool show);
+
     // Return index of the first visible preset. Certainly at least the '- default -' preset shall be visible.
     // Return the first visible preset. Certainly at least the '- default -' preset shall be visible.
     Preset&         first_visible()             { return this->preset(this->first_visible_idx()); }
@@ -921,6 +930,9 @@ private:
     // Is the "- default -" preset suppressed?
     bool                    m_default_suppressed  = true;
     size_t                  m_num_default_presets = 0;
+    // Orca: are presets marked as developer_only listed?
+    bool                    m_show_developer_presets = false;
+    void                    update_developer_presets();
 
     // Path to the directory to store the config files into.
     std::string             m_dir_path;

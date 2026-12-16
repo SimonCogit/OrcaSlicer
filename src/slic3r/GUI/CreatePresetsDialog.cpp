@@ -1457,7 +1457,7 @@ void CreateFilamentPresetDialog::get_all_filament_presets()
     const std::deque<Preset> &filament_presets = temp_preset_bundle.filaments.get_presets();
 
     for (const Preset &preset : filament_presets) {
-        if (preset.filament_id.empty() || "null" == preset.filament_id) continue;
+        if (preset.filament_id.empty() || "null" == preset.filament_id || wxGetApp().is_preset_hidden(preset)) continue;
         std::string filament_preset_name = preset.name;
         Preset *filament_preset = new Preset(preset);
         m_all_presets_map[filament_preset_name] = filament_preset;
@@ -1470,7 +1470,7 @@ void CreateFilamentPresetDialog::get_all_filament_presets()
         auto filament_type = preset.config.option<ConfigOptionStrings>("filament_type");
         if (filament_type && filament_type->values.size())
             m_system_filament_types_set.insert(filament_type->values[0]);
-        if (!preset.is_visible) continue;
+        if (!preset.is_visible || wxGetApp().is_preset_hidden(preset)) continue;
         std::string filament_preset_name        = preset.name;
         Preset *filament_preset                 = new Preset(preset);
         m_all_presets_map[filament_preset_name] = filament_preset;
@@ -4373,7 +4373,7 @@ void ExportConfigsDialog::data_init()
 
             const std::deque<Preset> &filament_presets = preset_bundle.filaments.get_presets();
             for (const Preset &filament_preset : filament_presets) {
-                if (!filament_preset.is_user()) continue;
+                if (!filament_preset.is_user() || wxGetApp().is_preset_hidden(filament_preset)) continue;
                 if (filament_preset.is_compatible) {
                     Preset *new_filament_preset = new Preset(filament_preset);
                     m_filament_presets[preset_name].push_back(new_filament_preset);
@@ -4396,7 +4396,7 @@ void ExportConfigsDialog::data_init()
     }
     const std::deque<Preset> &filament_presets = preset_bundle.filaments.get_presets();
     for (const Preset &filament_preset : filament_presets) {
-        if (!filament_preset.can_overwrite()) continue;
+        if (!filament_preset.can_overwrite() || wxGetApp().is_preset_hidden(filament_preset)) continue;
         Preset *new_filament_preset = new Preset(filament_preset);
         const Preset *base_filament_preset = preset_bundle.filaments.get_preset_base(*new_filament_preset);
 
@@ -4503,7 +4503,7 @@ bool EditFilamentPresetDialog::get_same_filament_id_presets(std::string filament
 
     m_printer_compatible_presets.clear();
     for (Preset const &preset : filament_presets) {
-        if (preset.is_system || preset.filament_id != filament_id) continue;
+        if (preset.is_system || preset.filament_id != filament_id || wxGetApp().is_preset_hidden(preset)) continue;
         std::shared_ptr<Preset> new_preset = std::make_shared<Preset>(preset);
         std::vector<std::string> printers;
         get_filament_compatible_printer(new_preset.get(), printers);

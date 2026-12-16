@@ -1336,7 +1336,7 @@ static std::vector<std::string> s_Preset_filament_options {/*"filament_colour", 
     "nozzle_temperature_range_low", "nozzle_temperature_range_high",
     "filament_extruder_variant",
     //SoftFever
-    "enable_pressure_advance", "pressure_advance","adaptive_pressure_advance","adaptive_pressure_advance_model","adaptive_pressure_advance_overhangs", "adaptive_pressure_advance_bridges","chamber_temperature", "filament_shrink","filament_shrinkage_compensation_z", "support_material_interface_fan_speed","internal_bridge_fan_speed", "filament_notes" /*,"filament_seam_gap"*/,
+    "enable_pressure_advance", "pressure_advance","adaptive_pressure_advance","adaptive_pressure_advance_model","adaptive_pressure_advance_overhangs", "adaptive_pressure_advance_bridges","chamber_temperature", "filament_shrink","filament_shrinkage_compensation_z", "support_material_interface_fan_speed","internal_bridge_fan_speed", "filament_notes", "developer_only" /*,"filament_seam_gap"*/,
     "ironing_fan_speed",
     // Filament ironing overrides
     "filament_ironing_flow", "filament_ironing_spacing", "filament_ironing_inset", "filament_ironing_speed",
@@ -1522,6 +1522,7 @@ PresetCollection& PresetCollection::operator=(const PresetCollection &rhs)
     m_idx_selected = rhs.m_idx_selected;
     m_default_suppressed = rhs.m_default_suppressed;
     m_num_default_presets = rhs.m_num_default_presets;
+    m_show_developer_presets = rhs.m_show_developer_presets;
     m_dir_path = rhs.m_dir_path;
 
     return *this;
@@ -1768,6 +1769,7 @@ void PresetCollection::load_presets(
     if (presets_loaded.size() > 0)
         m_presets.insert(m_presets.end(), std::make_move_iterator(presets_loaded.begin()), std::make_move_iterator(presets_loaded.end()));
     sort_presets();
+    update_developer_presets();
     //BBS: add config related logs
     BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << boost::format(": loaded %1% presets from %2%, type %3%")%presets_loaded.size() %dir %Preset::get_type_string(m_type);
     //this->select_preset(first_visible_idx());
@@ -3252,6 +3254,19 @@ Preset* PresetCollection::find_preset2(const std::string& name, bool auto_match/
     return preset;
 }
 
+void PresetCollection::show_developer_presets(bool show)
+{
+    m_show_developer_presets = show;
+    this->update_developer_presets();
+}
+
+void PresetCollection::update_developer_presets()
+{
+    for (Preset &preset : m_presets)
+        if (preset.is_developer_only())
+            preset.is_visible = m_show_developer_presets || preset.name == m_edited_preset.name;
+}
+
 // Return index of the first visible preset. Certainly at least the '- default -' preset shall be visible.
 size_t PresetCollection::first_visible_idx() const
 {
@@ -3584,6 +3599,7 @@ Preset& PresetCollection::select_preset(size_t idx)
     bool default_visible = ! m_default_suppressed || m_idx_selected < m_num_default_presets;
     for (size_t i = 0; i < m_num_default_presets; ++i)
         m_presets[i].is_visible = default_visible;
+    update_developer_presets();
 
     //set this preset to true
     if (!m_presets[idx].is_visible) {

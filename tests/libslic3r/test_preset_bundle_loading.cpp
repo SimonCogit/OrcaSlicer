@@ -1,6 +1,8 @@
 #include <catch2/catch_all.hpp>
 
 #include <boost/filesystem.hpp>
+#include <boost/nowide/fstream.hpp>
+#include <nlohmann/json.hpp>
 
 #include "libslic3r/PresetBundle.hpp"
 #include "libslic3r/AppConfig.hpp"
@@ -464,3 +466,56 @@ TEST_CASE("Profile validator flags dangling and renamed preset references", "[Pr
     }
 }
 
+
+TEST_CASE("Filament presets marked as developer_only are only listed in developer mode", "[Preset][DeveloperOnly]")
+{
+    TempPresetDir              temp_dir;
+    PresetBundle               bundle;
+    PresetsConfigSubstitutions substitutions;
+    PresetCollection          &filaments = bundle.filaments;
+    const fs::path             dir       = temp_dir.path / PRESET_FILAMENT_NAME;
+
+    write_preset_with_inherits(filaments.default_preset().config, dir / "Public.json", "Public", "");
+    write_preset_with_inherits(filaments.default_preset().config, dir / "Secret.json", "Secret", "");
+    // The form that is written by hand.
+    const std::string secret_file = (dir / "Secret.json").string();
+    nlohmann::json    json;
+    {
+        boost::nowide::ifstream in(secret_file);
+        in >> json;
+    }
+    json["developer_only"] = "1";
+    {
+        boost::nowide::ofstream out(secret_file);
+        out << json;
+    }
+    filaments.load_presets(temp_dir.path.string(), PRESET_FILAMENT_NAME, substitutions, ForwardCompatibilitySubstitutionRule::Disable);
+
+    auto visible = [&filaments](const std::string &name) { return filaments.find_preset(name, false, true)->is_visible; };
+    REQUIRE(filaments.find_preset("Secret") != nullptr);
+    CHECK(filaments.find_preset("Secret")->is_developer_only());
+    CHECK_FALSE(filaments.find_preset("Public")->is_developer_only());
+
+    CHECK(visible("Public"));
+    CHECK_FALSE(visible("Secret"));
+    // A hidden preset is not restored from the last session.
+    filaments.select_preset_by_name("Secret", true);
+    CHECK(filaments.get_selected_preset().name != "Secret");
+
+    filaments.show_developer_presets(true);
+    CHECK(visible("Secret"));
+    REQUIRE(filaments.select_preset_by_name("Secret", true));
+
+    // The selected preset stays visible when the mode is turned off, until another one is selected.
+    filaments.show_developer_presets(false);
+    CHECK(visible("Secret"));
+    REQUIRE(filaments.select_preset_by_name("Public", true));
+    CHECK_FALSE(visible("Secret"));
+    CHECK(visible("Public"));
+
+    // The mark survives saving the preset.
+    filaments.find_preset("Secret", false, true)->save(nullptr);
+    PresetBundle other;
+    other.filaments.load_presets(temp_dir.path.string(), PRESET_FILAMENT_NAME, substitutions, ForwardCompatibilitySubstitutionRule::Disable);
+    CHECK(other.filaments.find_preset("Secret", false, true)->is_developer_only());
+}

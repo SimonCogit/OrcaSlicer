@@ -3058,6 +3058,10 @@ bool GUI_App::on_init_inner()
         enable_user_preset_folder(false);
     }
 
+    // Orca: developer mode is protected by a password, so it never stays enabled for the next session. Reset it before the
+    // presets are loaded, because some of them are only listed in this mode.
+    app_config->set_bool("developer_mode", false);
+
     // BBS if load user preset failed
     //if (loaded_preset_result != 0) {
         try {

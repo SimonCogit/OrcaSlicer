@@ -17249,6 +17249,14 @@ msgid "Delete Local Heater Layers"
 msgstr "Supprimer les couches de la chauffe locale"
 
 # AI Translated
+msgid "Developer mode only"
+msgstr "Mode développeur uniquement"
+
+# AI Translated
+msgid "This filament preset is only listed in developer mode. Its file and the projects that use it remain readable."
+msgstr "Ce profil de filament n’apparaît dans les listes qu’en mode développeur. Son fichier et les projets qui l’utilisent restent lisibles."
+
+# AI Translated
 msgid "Local heater"
 msgstr "Chauffe locale"
 

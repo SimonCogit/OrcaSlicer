@@ -235,7 +235,7 @@ void ExportPresetBundleDialog::InitExportData()
 
             const std::deque<Preset>& filament_presets = preset_bundle.filaments.get_presets();
             for (const Preset& filament_preset : filament_presets) {
-                if (!filament_preset.is_user())
+                if (!filament_preset.is_user() || wxGetApp().is_preset_hidden(filament_preset))
                     continue;
                 if (filament_preset.is_compatible) {
                     Preset* new_filament_preset = new Preset(filament_preset);
@@ -275,7 +275,7 @@ void ExportPresetBundleDialog::InitExportData()
     }
     const std::deque<Preset>& filament_presets = preset_bundle.filaments.get_presets();
     for (const Preset& filament_preset : filament_presets) {
-        if (!filament_preset.can_overwrite())
+        if (!filament_preset.can_overwrite() || wxGetApp().is_preset_hidden(filament_preset))
             continue;
         Preset* new_filament_preset        = new Preset(filament_preset);
         const Preset* base_filament_preset = preset_bundle.filaments.get_preset_base(*new_filament_preset);
