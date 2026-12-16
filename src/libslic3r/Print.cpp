@@ -1277,6 +1277,21 @@ StringObjectException Print::validate(StringObjectException *warning, Polygons* 
     if (extruders.empty())
         return { L("No extrusions under current settings.") };
 
+    // Orca: a zone in use without a temperature would leave cold pellets in the screw.
+    if (m_config.pellet_modded_printer.value) {
+        const int zones = m_config.pellet_heating_zones.value;
+        for (unsigned int filament_id : extruders) {
+            if (zones > 1 && (m_config.pellet_top_temperature_initial_layer.get_at(filament_id) == 0 ||
+                              m_config.pellet_top_temperature.get_at(filament_id) == 0))
+                return {L("The temperature of the top zone of the pellet extruder is not set. Set it in the filament settings, for the first "
+                          "layer and the other layers.")};
+            if (zones > 2 && (m_config.pellet_middle_temperature_initial_layer.get_at(filament_id) == 0 ||
+                              m_config.pellet_middle_temperature.get_at(filament_id) == 0))
+                return {L("The temperature of the middle zone of the pellet extruder is not set. Set it in the filament settings, for the "
+                          "first layer and the other layers.")};
+        }
+    }
+
     if (nozzles < 2 && extruders.size() > 1) {
         auto ret = check_multi_filament_valid(*this);
         if (!ret.string.empty())
@@ -1945,6 +1960,16 @@ StringObjectException Print::validate(StringObjectException *warning, Polygons* 
     if (!this->has_same_shrinkage_compensations()){
         warning->string = L("Filament shrinkage will not be used because filament shrinkage for the used filaments does not match.");
         warning->opt_key = "";
+    }
+    // Orca: last, because only one warning is shown and a wrong zone temperature can clog the extruder.
+    if (warning != nullptr && m_config.pellet_modded_printer.value && m_config.pellet_heating_zones.value < 2 &&
+        m_config.gcode_flavor == gcfRepRapFirmware) {
+        // No opt_key: the link of the notification only opens print settings.
+        StringObjectException warningtemp;
+        warningtemp.string     = L("This pellet printer is set to one heating zone: all heaters of the tool will be set to the nozzle "
+                                   "temperature. Check the number of pellet heating zones in the printer settings.");
+        warningtemp.is_warning = true;
+        *warning               = warningtemp;
     }
     return {};
 }

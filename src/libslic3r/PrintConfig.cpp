@@ -6673,7 +6673,7 @@ void PrintConfigDef::init_fff_params()
     def = this->add("pellet_middle_temperature_initial_layer", coInts);
     def->label = L("First layer");
     def->full_label = L("First layer middle zone temperature");
-    def->tooltip = L("Temperature of the middle zone of the pellet extruder for the first layer. A value of 0 leaves the heater of this zone off.");
+    def->tooltip = L("Temperature of the middle zone of the pellet extruder for the first layer. It has to be set when the printer uses this zone.");
     def->sidetext = L(u8"\u2103" /* °C */);	// degrees Celsius, CIS languages need translation
     def->min = 0;
     def->max = max_temp;
@@ -6682,7 +6682,7 @@ void PrintConfigDef::init_fff_params()
     def = this->add("pellet_middle_temperature", coInts);
     def->label = L("Other layers");
     def->full_label = L("Middle zone temperature");
-    def->tooltip = L("Temperature of the middle zone of the pellet extruder after the first layer. A value of 0 leaves the heater of this zone off.");
+    def->tooltip = L("Temperature of the middle zone of the pellet extruder after the first layer. It has to be set when the printer uses this zone.");
     def->sidetext = L(u8"\u2103" /* °C */);	// degrees Celsius, CIS languages need translation
     def->min = 0;
     def->max = max_temp;
@@ -6691,7 +6691,7 @@ void PrintConfigDef::init_fff_params()
     def = this->add("pellet_top_temperature_initial_layer", coInts);
     def->label = L("First layer");
     def->full_label = L("First layer top zone temperature");
-    def->tooltip = L("Temperature of the top zone of the pellet extruder for the first layer. A value of 0 leaves the heater of this zone off.");
+    def->tooltip = L("Temperature of the top zone of the pellet extruder for the first layer. It has to be set when the printer uses this zone.");
     def->sidetext = L(u8"\u2103" /* °C */);	// degrees Celsius, CIS languages need translation
     def->min = 0;
     def->max = max_temp;
@@ -6700,7 +6700,7 @@ void PrintConfigDef::init_fff_params()
     def = this->add("pellet_top_temperature", coInts);
     def->label = L("Other layers");
     def->full_label = L("Top zone temperature");
-    def->tooltip = L("Temperature of the top zone of the pellet extruder after the first layer. A value of 0 leaves the heater of this zone off.");
+    def->tooltip = L("Temperature of the top zone of the pellet extruder after the first layer. It has to be set when the printer uses this zone.");
     def->sidetext = L(u8"\u2103" /* °C */);	// degrees Celsius, CIS languages need translation
     def->min = 0;
     def->max = max_temp;

@@ -193,3 +193,49 @@ TEST_CASE("The preview reads the nozzle temperature of a RepRapFirmware pellet t
         }
     REQUIRE(extrusions > 0);
 }
+
+TEST_CASE("Slicing is refused while a pellet zone in use has no temperature", "[PelletZones]")
+{
+    DynamicPrintConfig config = rrf_config();
+    std::string        expected;
+    SECTION("all zones set") {}
+    SECTION("top zone, first layer")
+    {
+        config.set_deserialize_strict({{"pellet_top_temperature_initial_layer", "0"}});
+        expected = "top zone";
+    }
+    SECTION("middle zone, other layers")
+    {
+        config.set_deserialize_strict({{"pellet_middle_temperature", "0"}});
+        expected = "middle zone";
+    }
+    SECTION("the middle zone is not in use")
+    {
+        config.set_deserialize_strict({{"pellet_heating_zones", "2"}, {"pellet_middle_temperature", "0"}});
+    }
+    SECTION("filament printer")
+    {
+        config.set_deserialize_strict({{"pellet_modded_printer", "0"}, {"pellet_top_temperature", "0"}});
+    }
+    Print print;
+    Model model;
+    init_print({TestMesh::cube_20x20x20}, print, model, config);
+    StringObjectException warning;
+    const std::string     error = print.validate(&warning).string;
+    CAPTURE(error);
+    REQUIRE(error.empty() == expected.empty());
+    REQUIRE(error.find(expected) != std::string::npos);
+    REQUIRE(warning.string.find("one heating zone") == std::string::npos);
+}
+
+TEST_CASE("A RepRapFirmware pellet printer with one heating zone gives a warning", "[PelletZones]")
+{
+    DynamicPrintConfig config = rrf_config();
+    config.set_deserialize_strict({{"pellet_heating_zones", "1"}});
+    Print print;
+    Model model;
+    init_print({TestMesh::cube_20x20x20}, print, model, config);
+    StringObjectException warning;
+    REQUIRE(print.validate(&warning).string.empty());
+    REQUIRE(warning.string.find("one heating zone") != std::string::npos);
+}

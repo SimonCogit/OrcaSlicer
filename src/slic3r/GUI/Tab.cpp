@@ -1265,6 +1265,8 @@ void Tab::reload_config()
         m_active_page->reload_config();
     if (m_type == Preset::TYPE_PRINT && m_config != nullptr)
         m_last_sparse_infill_rotate_template_value = m_config->opt_string("sparse_infill_rotate_template");
+    if (m_type == Preset::TYPE_PRINTER && m_config != nullptr && m_config->has("pellet_heating_zones"))
+        m_last_pellet_heating_zones = m_config->opt_int("pellet_heating_zones");
 }
 
 void Tab::update_mode()
@@ -1543,6 +1545,32 @@ void Tab::on_value_change(const std::string& opt_key, const boost::any& value)
     if (opt_key == "single_extruder_multi_material" || opt_key == "extruders_count" )
         update_wiping_button_visibility();
 
+
+    // Orca: most pellet extruders have three heating zones, so start from that when the option is enabled.
+    if (opt_key == "pellet_modded_printer" && m_config->opt_bool("pellet_modded_printer") && m_config->opt_int("pellet_heating_zones") == 1) {
+        DynamicPrintConfig new_conf = *m_config;
+        new_conf.set_key_value("pellet_heating_zones", new ConfigOptionInt(3));
+        m_config_manipulation.apply(m_config, &new_conf);
+    }
+
+    if (opt_key == "pellet_heating_zones") {
+        const int zones = m_config->opt_int("pellet_heating_zones");
+        if (zones < m_last_pellet_heating_zones) {
+            MessageDialog dialog(wxGetApp().plater(),
+                                 _L("Do you really want to reduce the number of pellet heating zones?\n\n"
+                                    "The zones that are removed no longer have a temperature of their own. Depending on the printer, they stay "
+                                    "cold or are heated to the nozzle temperature, which can clog or damage the extruder."),
+                                 _L("Warning"), wxICON_WARNING | wxYES | wxNO);
+            dialog.SetButtonLabel(wxID_YES, _L("Reduce"));
+            dialog.SetButtonLabel(wxID_NO, _L("Cancel"), true);
+            if (dialog.ShowModal() != wxID_YES) {
+                DynamicPrintConfig new_conf = *m_config;
+                new_conf.set_key_value("pellet_heating_zones", new ConfigOptionInt(m_last_pellet_heating_zones));
+                m_config_manipulation.apply(m_config, &new_conf);
+            }
+        }
+        m_last_pellet_heating_zones = m_config->opt_int("pellet_heating_zones");
+    }
 
     if (opt_key == "pellet_flow_coefficient")
     {

@@ -452,6 +452,8 @@ protected:
 
     ConfigManipulation m_config_manipulation;
     std::string m_last_sparse_infill_rotate_template_value;
+    // Orca: to notice when the user lowers the number of pellet heating zones
+    int         m_last_pellet_heating_zones{0};
     ConfigManipulation get_config_manipulation();
     friend class EditGCodeDialog;
 };

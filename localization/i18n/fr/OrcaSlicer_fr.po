@@ -17039,12 +17039,12 @@ msgid "Middle zone temperature"
 msgstr "Température de la zone intermédiaire"
 
 # AI Translated
-msgid "Temperature of the middle zone of the pellet extruder for the first layer. A value of 0 leaves the heater of this zone off."
-msgstr "Température de la zone intermédiaire de l’extrudeur à pellets pour la première couche. La valeur 0 laisse cette zone éteinte."
+msgid "Temperature of the middle zone of the pellet extruder for the first layer. It has to be set when the printer uses this zone."
+msgstr "Température de la zone intermédiaire de l’extrudeur à pellets pour la première couche. Elle doit être renseignée quand l’imprimante utilise cette zone."
 
 # AI Translated
-msgid "Temperature of the middle zone of the pellet extruder after the first layer. A value of 0 leaves the heater of this zone off."
-msgstr "Température de la zone intermédiaire de l’extrudeur à pellets après la première couche. La valeur 0 laisse cette zone éteinte."
+msgid "Temperature of the middle zone of the pellet extruder after the first layer. It has to be set when the printer uses this zone."
+msgstr "Température de la zone intermédiaire de l’extrudeur à pellets après la première couche. Elle doit être renseignée quand l’imprimante utilise cette zone."
 
 # AI Translated
 msgid "Middle zone target temperature"
@@ -17067,12 +17067,12 @@ msgid "Top zone temperature"
 msgstr "Température de la zone haute"
 
 # AI Translated
-msgid "Temperature of the top zone of the pellet extruder for the first layer. A value of 0 leaves the heater of this zone off."
-msgstr "Température de la zone haute de l’extrudeur à pellets pour la première couche. La valeur 0 laisse cette zone éteinte."
+msgid "Temperature of the top zone of the pellet extruder for the first layer. It has to be set when the printer uses this zone."
+msgstr "Température de la zone haute de l’extrudeur à pellets pour la première couche. Elle doit être renseignée quand l’imprimante utilise cette zone."
 
 # AI Translated
-msgid "Temperature of the top zone of the pellet extruder after the first layer. A value of 0 leaves the heater of this zone off."
-msgstr "Température de la zone haute de l’extrudeur à pellets après la première couche. La valeur 0 laisse cette zone éteinte."
+msgid "Temperature of the top zone of the pellet extruder after the first layer. It has to be set when the printer uses this zone."
+msgstr "Température de la zone haute de l’extrudeur à pellets après la première couche. Elle doit être renseignée quand l’imprimante utilise cette zone."
 
 # AI Translated
 msgid "Top zone target temperature"
@@ -17115,6 +17115,32 @@ msgstr "Température de la zone intermédiaire (Middle) de l’extrudeur à pell
 # AI Translated
 msgid "Temperature of the top zone of the pellet extruder, where the pellets enter the screw"
 msgstr "Température de la zone haute (Top) de l’extrudeur à pellets, là où les granulés entrent dans la vis"
+
+# AI Translated
+msgid ""
+"Do you really want to reduce the number of pellet heating zones?\n"
+"\n"
+"The zones that are removed no longer have a temperature of their own. Depending on the printer, they stay cold or are heated to the nozzle temperature, which can clog or damage the extruder."
+msgstr ""
+"Attention, voulez-vous vraiment diminuer le nombre de zones de chauffe ?\n"
+"\n"
+"Les zones retirées n’auront plus leur propre température. Selon l’imprimante, elles resteront froides ou chaufferont à la température de la buse, ce qui peut boucher ou abîmer l’extrudeur."
+
+# AI Translated
+msgid "Reduce"
+msgstr "Diminuer"
+
+# AI Translated
+msgid "The temperature of the top zone of the pellet extruder is not set. Set it in the filament settings, for the first layer and the other layers."
+msgstr "La température de la zone haute (Top) de l’extrudeur à pellets n’est pas renseignée. Indiquez-la dans les paramètres du filament, pour la première couche et pour les autres couches."
+
+# AI Translated
+msgid "The temperature of the middle zone of the pellet extruder is not set. Set it in the filament settings, for the first layer and the other layers."
+msgstr "La température de la zone intermédiaire (Middle) de l’extrudeur à pellets n’est pas renseignée. Indiquez-la dans les paramètres du filament, pour la première couche et pour les autres couches."
+
+# AI Translated
+msgid "This pellet printer is set to one heating zone: all heaters of the tool will be set to the nozzle temperature. Check the number of pellet heating zones in the printer settings."
+msgstr "Cette imprimante à pellets est réglée sur une seule zone de chauffe : toutes les chauffes de l’outil seront mises à la température de la buse. Vérifiez le nombre de zones de chauffe dans les paramètres de l’imprimante."
 
 msgid "Pellet Modded Printer"
 msgstr "Imprimante à pellets"
