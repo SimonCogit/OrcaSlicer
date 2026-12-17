@@ -17275,8 +17275,18 @@ msgstr "Température recommandée"
 
 # AI Translated
 #, boost-format
+msgid "%1%: the top zone is set to %2% °C, below the recommended minimum of %3% °C."
+msgstr "%1% : la zone haute (Top) est réglée à %2% °C, en dessous du minimum recommandé de %3% °C."
+
+# AI Translated
+#, boost-format
 msgid "%1%: the top zone is set to %2% °C, above the recommended maximum of %3% °C."
 msgstr "%1% : la zone haute (Top) est réglée à %2% °C, au-dessus du maximum recommandé de %3% °C."
+
+# AI Translated
+#, boost-format
+msgid "%1%: the middle zone is set to %2% °C, below the recommended minimum of %3% °C."
+msgstr "%1% : la zone intermédiaire (Middle) est réglée à %2% °C, en dessous du minimum recommandé de %3% °C."
 
 # AI Translated
 #, boost-format

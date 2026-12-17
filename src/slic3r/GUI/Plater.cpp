@@ -7860,10 +7860,14 @@ void Plater::priv::update_recommended_temperature_notification() const
                 text += "\n";
             switch (issue.zone) {
             case Print::PelletZone::Top:
-                text += format(_u8L("%1%: the top zone is set to %2% °C, above the recommended maximum of %3% °C."), name, issue.temperature, issue.limit);
+                text += issue.temperature > issue.limit ?
+                    format(_u8L("%1%: the top zone is set to %2% °C, above the recommended maximum of %3% °C."), name, issue.temperature, issue.limit) :
+                    format(_u8L("%1%: the top zone is set to %2% °C, below the recommended minimum of %3% °C."), name, issue.temperature, issue.limit);
                 break;
             case Print::PelletZone::Middle:
-                text += format(_u8L("%1%: the middle zone is set to %2% °C, above the recommended maximum of %3% °C."), name, issue.temperature, issue.limit);
+                text += issue.temperature > issue.limit ?
+                    format(_u8L("%1%: the middle zone is set to %2% °C, above the recommended maximum of %3% °C."), name, issue.temperature, issue.limit) :
+                    format(_u8L("%1%: the middle zone is set to %2% °C, below the recommended minimum of %3% °C."), name, issue.temperature, issue.limit);
                 break;
             case Print::PelletZone::Nozzle:
                 text += issue.temperature > issue.limit ?

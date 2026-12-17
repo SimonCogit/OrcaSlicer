@@ -2034,8 +2034,7 @@ std::vector<Print::TemperatureIssue> Print::temperatures_out_of_recommended_rang
             const int coldest = std::min(first_layer, other_layers);
             if (high > 0 && hottest > high)
                 issues.push_back({filament_id, zone, hottest, high});
-            // The zones above the nozzle are colder on purpose.
-            else if (zone == PelletZone::Nozzle && low > 0 && coldest > 0 && coldest < low)
+            else if (low > 0 && coldest > 0 && coldest < low)
                 issues.push_back({filament_id, zone, coldest, low});
         };
         if (zones > 1)

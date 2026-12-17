@@ -249,10 +249,10 @@ TEST_CASE("Pellet temperatures are compared with the recommended range", "[Pelle
         {"pellet_top_temperature_initial_layer", "180"}, {"pellet_top_temperature", "180"},
         {"pellet_middle_temperature_initial_layer", "200"}, {"pellet_middle_temperature", "200"},
         {"nozzle_temperature_initial_layer", "230"}, {"nozzle_temperature", "220"},
-        {"nozzle_temperature_range_low", "210"}, {"nozzle_temperature_range_high", "240"},
+        {"nozzle_temperature_range_low", "175"}, {"nozzle_temperature_range_high", "240"},
     });
     std::vector<std::pair<Zone, int>> expected;
-    SECTION("in the range, with colder zones above the nozzle") {}
+    SECTION("in the range") {}
     SECTION("nozzle too hot on the first layer")
     {
         config.set_deserialize_strict({{"nozzle_temperature_initial_layer", "250"}});
@@ -260,8 +260,13 @@ TEST_CASE("Pellet temperatures are compared with the recommended range", "[Pelle
     }
     SECTION("nozzle too cold")
     {
-        config.set_deserialize_strict({{"nozzle_temperature", "205"}});
-        expected = {{Zone::Nozzle, 205}};
+        config.set_deserialize_strict({{"nozzle_temperature", "170"}});
+        expected = {{Zone::Nozzle, 170}};
+    }
+    SECTION("upper zones too cold")
+    {
+        config.set_deserialize_strict({{"pellet_top_temperature_initial_layer", "160"}, {"pellet_middle_temperature", "174"}});
+        expected = {{Zone::Top, 160}, {Zone::Middle, 174}};
     }
     SECTION("upper zones too hot")
     {
