@@ -1351,6 +1351,10 @@ Choice::~Choice()
     if (m_list) { m_list->remove_choice(this); }
 }
 
+// Orca: the choices of a list show the image "param_<value>.svg" when there is one. The "temperature" mode of the local heater
+// shares its name with the icon of the temperature settings, which would be the only icon of its list.
+static bool has_choice_icons(const ConfigOptionDef &opt) { return opt.opt_key != "local_heater_mode"; }
+
 void Choice::BUILD()
 {
     wxSize size(def_width_wider() * m_em_unit, wxDefaultCoord);
@@ -1418,7 +1422,7 @@ void Choice::BUILD()
             image_path /= "images";
             for (auto el : m_opt.enum_labels) {
                 auto icon_name = "param_" + m_opt.enum_values[i];
-                if (boost::filesystem::exists(image_path / (icon_name + ".svg"))) {
+                if (has_choice_icons(m_opt) && boost::filesystem::exists(image_path / (icon_name + ".svg"))) {
                     ScalableBitmap bm(temp, icon_name, 24);
 				    temp->Append(_(el), bm.bmp());
                 } else {
@@ -1869,7 +1873,7 @@ void Choice::msw_rescale()
         auto temp = dynamic_cast<choice_ctrl *>(window);
         for (auto el : m_opt.enum_values) {
             auto icon_name = "param_" + m_opt.enum_values[i];
-            if (boost::filesystem::exists(image_path / (icon_name + ".svg"))) {
+            if (has_choice_icons(m_opt) && boost::filesystem::exists(image_path / (icon_name + ".svg"))) {
                 ScalableBitmap bm(window, icon_name, 24);
                 temp->SetItemBitmap(i, bm.bmp());
             }
