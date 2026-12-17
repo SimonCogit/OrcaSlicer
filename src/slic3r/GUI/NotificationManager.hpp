@@ -87,6 +87,8 @@ enum class NotificationType
 	BBLGeneralError,
 	// Object partially outside the print volume. Cannot slice.
 	PlaterError,
+	// Orca: temperature outside the recommended range of the material
+	RecommendedTemperature,
 	LeftExtruderUnprintableError,
 	RightExtruderUnprintableError,
 	// Object fully outside the print volume, or extrusion outside the print volume. Slicing is not disabled.
@@ -245,6 +247,8 @@ public:
 	void close_general_error_notification(const std::string& text);
 	// Object partially outside of the printer working space, cannot print. No fade out.
 	void push_plater_error_notification(const std::string& text);
+	// Orca: shown as an error, but does not prevent slicing. An empty text closes it.
+	void set_recommended_temperature_notification(const std::string& text);
 	// Object fully out of the printer working space and such. No fade out.
 	void push_plater_warning_notification(const std::string& text);
 	// Closes error or warning of the same text

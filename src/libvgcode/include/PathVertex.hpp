@@ -101,6 +101,10 @@ struct PathVertex
     // Jerk value
     //
     float jerk{ 0.0f };
+    //
+    // ORCA: Target of the local heater
+    //
+    float local_heater{ 0.0f };
 
     //
     // Return true if the segment is an extrusion move

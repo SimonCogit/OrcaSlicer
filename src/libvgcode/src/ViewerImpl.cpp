@@ -1517,6 +1517,11 @@ Color ViewerImpl::get_vertex_color(const PathVertex& v) const
     {
         return m_jerk_range.get_color_at(v.jerk);
     }
+    // ORCA: Add local heater visualization support
+    case EViewType::LocalHeater:
+    {
+        return v.is_travel() ? get_option_color(move_type_to_option(v.type)) : m_local_heater_range.get_color_at(v.local_heater);
+    }
     case EViewType::VolumetricFlowRate:
     {
         return v.is_travel() ? get_option_color(move_type_to_option(v.type)) : m_volumetric_rate_range.get_color_at(v.volumetric_rate());
@@ -1612,6 +1617,7 @@ const ColorRange& ViewerImpl::get_color_range(EViewType type) const
     case EViewType::Acceleration:             { return m_acceleration_range; }
     // ORCA: Add Jerk visualization support
     case EViewType::Jerk:                     { return m_jerk_range; }
+    case EViewType::LocalHeater:              { return m_local_heater_range; }
     case EViewType::VolumetricFlowRate:       { return m_volumetric_rate_range; }
     case EViewType::ActualVolumetricFlowRate: { return m_actual_volumetric_rate_range; }
     case EViewType::LayerTimeLinear:          { return m_layer_time_range[0]; }
@@ -1636,6 +1642,7 @@ void ViewerImpl::set_color_range_palette(EViewType type, const Palette& palette)
     case EViewType::Acceleration:             { m_acceleration_range.set_palette(palette);     break; }
     // ORCA: Add Jerk visualization support
     case EViewType::Jerk:                     { m_jerk_range.set_palette(palette);             break; }
+    case EViewType::LocalHeater:              { m_local_heater_range.set_palette(palette);     break; }
     case EViewType::VolumetricFlowRate:       { m_volumetric_rate_range.set_palette(palette); break; }
     case EViewType::ActualVolumetricFlowRate: { m_actual_volumetric_rate_range.set_palette(palette); break; }
     case EViewType::LayerTimeLinear:          { m_layer_time_range[0].set_palette(palette);   break; }
@@ -1679,6 +1686,7 @@ size_t ViewerImpl::get_used_cpu_memory() const
     ret += m_acceleration_range.size_in_bytes_cpu();
     // ORCA: Add Jerk visualization support
     ret += m_jerk_range.size_in_bytes_cpu();
+    ret += m_local_heater_range.size_in_bytes_cpu();
     ret += m_volumetric_rate_range.size_in_bytes_cpu();
     ret += m_actual_volumetric_rate_range.size_in_bytes_cpu();
     for (size_t i = 0; i < COLOR_RANGE_TYPES_COUNT; ++i) {
@@ -1835,6 +1843,7 @@ void ViewerImpl::update_color_ranges()
     m_acceleration_range.reset();
     // ORCA: Add Jerk visualization support
     m_jerk_range.reset();
+    m_local_heater_range.reset();
     m_volumetric_rate_range.reset();
     m_actual_volumetric_rate_range.reset();
     m_layer_time_range[0].reset(); // ColorRange::EType::Linear
@@ -1851,6 +1860,7 @@ void ViewerImpl::update_color_ranges()
             }
             m_fan_speed_range.update(round_to_bin(v.fan_speed));
             m_temperature_range.update(round_to_bin(v.temperature));
+            m_local_heater_range.update(v.local_heater);
             // ORCA: Add Pressure Advance visualization support
             if (v.pressure_advance >= 0.0f)
                 m_pressure_advance_range.update(v.pressure_advance);

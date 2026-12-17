@@ -1448,6 +1448,20 @@ void Tab::toggle_line(const std::string &opt_key, bool toggle, int opt_index)
     if (line) line->toggle_visible = toggle;
 };
 
+// Orca: the name of a setting that depends on another one
+void Tab::set_line_label(const std::string &opt_key, const wxString &label)
+{
+    if (!m_active_page)
+        return;
+    Line *line = m_active_page->get_line(opt_key, -1);
+    if (line == nullptr || line->label == label)
+        return;
+    line->label = label;
+    // The label is drawn by the parent of the field.
+    if (Field *field = m_active_page->get_field(opt_key, -1); field != nullptr && field->getWindow() != nullptr)
+        field->getWindow()->GetParent()->Refresh();
+}
+
 // To be called by custom widgets, load a value into a config,
 // update the preset selection boxes (the dirty flags)
 // If value is saved before calling this function, put saved_value = true,
@@ -4029,14 +4043,10 @@ void TabFilament::build()
         optgroup = page->new_optgroup(L("Local heater"), L"param_temperature");
         optgroup->append_single_option_line("local_heater_mode");
         optgroup->append_single_option_line("local_heater_layers");
-        line = { L("Power"), L("Power of the local heater, in percent of the power of the lamps") };
-        line.append_option(optgroup->get_option("local_heater_power_initial_layer"));
-        line.append_option(optgroup->get_option("local_heater_power"));
-        optgroup->append_line(line);
-        line = { L("Temperature"), L("Temperature that the printer holds with the local heater") };
-        line.append_option(optgroup->get_option("local_heater_temperature_initial_layer"));
-        line.append_option(optgroup->get_option("local_heater_temperature"));
-        optgroup->append_line(line);
+        optgroup->append_single_option_line("local_heater_power_initial_layer");
+        optgroup->append_single_option_line("local_heater_power");
+        optgroup->append_single_option_line("local_heater_temperature_initial_layer");
+        optgroup->append_single_option_line("local_heater_temperature");
 
         optgroup = page->new_optgroup(L("Bed temperature"), L"param_bed_temp");
         line = { L("Cool Plate (SuperTack)"),
@@ -4406,6 +4416,8 @@ void TabFilament::toggle_options()
         bool is_pellet_printer = printer_cfg.opt_bool("pellet_modded_printer");
         toggle_line("pellet_flow_coefficient", is_pellet_printer);
         toggle_line("filament_diameter", !is_pellet_printer);
+        // The range of pellets applies to all heating zones.
+        set_line_label("nozzle_temperature_range_low", is_pellet_printer ? _L("Recommended temperature") : _L("Recommended nozzle temperature"));
         const int pellet_zones = is_pellet_printer ? printer_cfg.opt_int("pellet_heating_zones") : 1;
         toggle_line("pellet_middle_temperature_initial_layer", pellet_zones > 2);
         toggle_line("pellet_top_temperature_initial_layer", pellet_zones > 1);
@@ -4416,8 +4428,15 @@ void TabFilament::toggle_options()
         const int  local_heater_mode = m_config->option<ConfigOptionEnumsGeneric>("local_heater_mode")->get_at(0);
         toggle_line("local_heater_mode", has_local_heater);
         toggle_line("local_heater_layers", has_local_heater && local_heater_mode != lhmOff);
-        toggle_line("local_heater_power_initial_layer", has_local_heater && local_heater_mode == lhmPower);
-        toggle_line("local_heater_temperature_initial_layer", has_local_heater && local_heater_mode == lhmTemperature);
+        // The layers selected in the preview all use the same value.
+        const bool     all_layers   = m_config->option<ConfigOptionEnumsGeneric>("local_heater_layers")->get_at(0) == lhlAll;
+        const wxString layers_label = all_layers ? _L("Other layers") : _L("Selected layers");
+        toggle_line("local_heater_power_initial_layer", has_local_heater && local_heater_mode == lhmPower && all_layers);
+        toggle_line("local_heater_power", has_local_heater && local_heater_mode == lhmPower);
+        set_line_label("local_heater_power", layers_label);
+        toggle_line("local_heater_temperature_initial_layer", has_local_heater && local_heater_mode == lhmTemperature && all_layers);
+        toggle_line("local_heater_temperature", has_local_heater && local_heater_mode == lhmTemperature);
+        set_line_label("local_heater_temperature", layers_label);
 
         const int selection = m_variant_combo ? m_variant_combo->GetSelection() : 0;
         const unsigned int variant_idx = (unsigned int) std::max(selection, 0);

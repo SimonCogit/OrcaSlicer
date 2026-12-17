@@ -4018,11 +4018,11 @@ void PrintConfigDef::init_fff_params()
     def->label = L("Heated layers");
     def->full_label = L("Local heater layers");
     def->tooltip = L("All layers: the local heater is used for the whole print.\n"
-                     "Selected in the preview: the local heater stays off, except on the layers chosen from the menu of the layer slider "
+                     "Select in the preview: the local heater stays off, except on the layers chosen from the menu of the layer slider "
                      "in the preview.");
     def->enum_keys_map = &ConfigOptionEnum<LocalHeaterLayers>::get_enum_values();
     def->enum_values = {"all", "selected"};
-    def->enum_labels = {L("All layers"), L("Selected in the preview")};
+    def->enum_labels = {L("All layers"), L("Select in the preview")};
     def->mode = comSimple;
     def->set_default_value(new ConfigOptionEnumsGeneric{(int) lhlAll});
 

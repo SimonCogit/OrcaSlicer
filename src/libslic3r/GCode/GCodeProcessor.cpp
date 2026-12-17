@@ -1675,6 +1675,7 @@ void GCodeProcessorResult::reset() {
     filament_costs = std::vector<float>(MIN_EXTRUDERS_COUNT, DEFAULT_FILAMENT_COST);
     custom_gcode_per_print_z = std::vector<CustomGCode::Item>();
     spiral_vase_mode = false;
+    local_heater_mode = lhmOff;
     layer_filaments.clear();
     filament_change_sequence.clear();
     nozzle_change_sequence.clear();
@@ -2520,6 +2521,7 @@ void GCodeProcessor::reset()
     m_mm3_per_mm = 0.0f;
     m_travel_dist = 0.0f;
     m_fan_speed = 0.0f;
+    m_local_heater = 0.0f;
     m_z_offset = 0.0f;
 
     m_extrusion_role = erNone;
@@ -3110,6 +3112,13 @@ bool GCodeProcessor::get_last_position_from_gcode(const std::string &gcode_str, 
     return is_z_changed;
 }
 
+const std::string& GCodeProcessor::local_heater_tag(LocalHeaterMode mode)
+{
+    static const std::string power       = "LOCAL_HEATER_POWER:";
+    static const std::string temperature = "LOCAL_HEATER_TEMPERATURE:";
+    return mode == lhmPower ? power : temperature;
+}
+
 void GCodeProcessor::process_tags(const std::string_view comment, bool producers_enabled)
 {
     // producers tags
@@ -3124,6 +3133,16 @@ void GCodeProcessor::process_tags(const std::string_view comment, bool producers
         m_processing_start_custom_gcode = (m_extrusion_role == erCustom && m_g1_line_id == 0);
         return;
     }
+
+    // Orca: local heater
+    for (LocalHeaterMode mode : { lhmPower, lhmTemperature })
+        if (const std::string& tag = local_heater_tag(mode); boost::starts_with(comment, tag)) {
+            if (int target = 0; parse_number(comment.substr(tag.length()), target)) {
+                m_local_heater             = static_cast<float>(target);
+                m_result.local_heater_mode = mode;
+            }
+            return;
+        }
 
     // ; OBJECT_ID  start
     if (boost::starts_with(comment, " start printing object")) {
@@ -5717,6 +5736,7 @@ void GCodeProcessor::store_move_vertex(EMoveType type, EMovePathType path_type, 
         move_acceleration,
         // ORCA: Add Jerk visualization support
         move_jerk,
+        m_local_heater,
         { 0.0f, 0.0f }, // time
         static_cast<float>(m_layer_id), //layer_duration: set later
         std::max<unsigned int>(1, m_layer_id) - 1,

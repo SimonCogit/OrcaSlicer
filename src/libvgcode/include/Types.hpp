@@ -98,6 +98,8 @@ enum class EViewType : uint8_t
     Acceleration,
     // ORCA: Add Jerk visualization support
     Jerk,
+    // ORCA: Add local heater visualization support
+    LocalHeater,
     Tool,
     COUNT
 };

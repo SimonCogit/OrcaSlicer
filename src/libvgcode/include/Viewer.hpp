@@ -175,6 +175,7 @@ public:
     // EViewType::Acceleration
     // ORCA: Add Jerk visualization support
     // EViewType::Jerk
+    // EViewType::LocalHeater
     // EViewType::VolumetricFlowRate
     // EViewType::ActualVolumetricFlowRate
     // EViewType::LayerTimeLinear
@@ -197,6 +198,7 @@ public:
     // EViewType::Acceleration
     // ORCA: Add Jerk visualization support
     // EViewType::Jerk
+    // EViewType::LocalHeater
     // EViewType::VolumetricFlowRate
     // EViewType::ActualVolumetricFlowRate
     // EViewType::LayerTimeLinear

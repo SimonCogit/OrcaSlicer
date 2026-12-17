@@ -526,7 +526,8 @@ void WebViewPanel::SendCloudProvidersInfo()
     json data;
     json provider_array = json::array();
 
-    if (!app_config->get_hide_login_side_panel()) {
+    // Orca: logging in is not possible in stealth mode, so do not propose it.
+    if (!app_config->get_hide_login_side_panel() && !app_config->get_stealth_mode()) {
         auto providers = app_config->get_cloud_providers();
         for (const auto& p : providers) {
             provider_array.push_back(p);

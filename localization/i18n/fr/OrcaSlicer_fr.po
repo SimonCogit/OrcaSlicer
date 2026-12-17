@@ -17177,18 +17177,18 @@ msgstr "Couches de la chauffe locale"
 # AI Translated
 msgid ""
 "All layers: the local heater is used for the whole print.\n"
-"Selected in the preview: the local heater stays off, except on the layers chosen from the menu of the layer slider in the preview."
+"Select in the preview: the local heater stays off, except on the layers chosen from the menu of the layer slider in the preview."
 msgstr ""
 "Toutes les couches : la chauffe locale est utilisée pendant toute l’impression.\n"
-"Choisies dans l’aperçu : la chauffe locale reste éteinte, sauf sur les couches choisies depuis le menu de la barre des couches, dans l’aperçu."
+"Choisir dans l’aperçu : la chauffe locale reste éteinte, sauf sur les couches choisies depuis le menu de la barre des couches, dans l’aperçu."
 
 # AI Translated
 msgid "All layers"
 msgstr "Toutes les couches"
 
 # AI Translated
-msgid "Selected in the preview"
-msgstr "Choisies dans l’aperçu"
+msgid "Select in the preview"
+msgstr "Choisir dans l’aperçu"
 
 # AI Translated
 msgid "The local heater will stay off: its layers cannot be selected in the preview when printing by object."
@@ -17237,8 +17237,8 @@ msgid "Choose the layers on which the local heater is on."
 msgstr "Choisir les couches sur lesquelles la chauffe locale est allumée."
 
 # AI Translated
-msgid "In the filament settings, choose a mode for the local heater and set \"Heated layers\" to \"Selected in the preview\"."
-msgstr "Dans les paramètres du filament, choisissez un mode de chauffe locale et réglez « Couches chauffées » sur « Choisies dans l’aperçu »."
+msgid "In the filament settings, choose a mode for the local heater and set \"Heated layers\" to \"Select in the preview\"."
+msgstr "Dans les paramètres du filament, choisissez un mode de chauffe locale et réglez « Couches chauffées » sur « Choisir dans l’aperçu »."
 
 # AI Translated
 msgid "Edit Local Heater Layers"
@@ -17255,6 +17255,43 @@ msgstr "Mode développeur uniquement"
 # AI Translated
 msgid "This filament preset is only listed in developer mode. Its file and the projects that use it remain readable."
 msgstr "Ce profil de filament n’apparaît dans les listes qu’en mode développeur. Son fichier et les projets qui l’utilisent restent lisibles."
+
+# AI Translated
+msgid "Selected layers"
+msgstr "Couches choisies"
+
+# AI Translated
+#, no-c-format, no-boost-format
+msgid "Local heater (%)"
+msgstr "Chauffe locale (%)"
+
+# AI Translated
+msgid "Local heater (°C)"
+msgstr "Chauffe locale (°C)"
+
+# AI Translated
+msgid "Recommended temperature"
+msgstr "Température recommandée"
+
+# AI Translated
+#, boost-format
+msgid "%1%: the top zone is set to %2% °C, above the recommended maximum of %3% °C."
+msgstr "%1% : la zone haute (Top) est réglée à %2% °C, au-dessus du maximum recommandé de %3% °C."
+
+# AI Translated
+#, boost-format
+msgid "%1%: the middle zone is set to %2% °C, above the recommended maximum of %3% °C."
+msgstr "%1% : la zone intermédiaire (Middle) est réglée à %2% °C, au-dessus du maximum recommandé de %3% °C."
+
+# AI Translated
+#, boost-format
+msgid "%1%: the nozzle is set to %2% °C, above the recommended maximum of %3% °C."
+msgstr "%1% : la buse est réglée à %2% °C, au-dessus du maximum recommandé de %3% °C."
+
+# AI Translated
+#, boost-format
+msgid "%1%: the nozzle is set to %2% °C, below the recommended minimum of %3% °C."
+msgstr "%1% : la buse est réglée à %2% °C, en dessous du minimum recommandé de %3% °C."
 
 # AI Translated
 msgid "Local heater"

@@ -5,6 +5,7 @@
 #include <cmath>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <boost/filesystem.hpp>
@@ -238,4 +239,52 @@ TEST_CASE("A RepRapFirmware pellet printer with one heating zone gives a warning
     StringObjectException warning;
     REQUIRE(print.validate(&warning).string.empty());
     REQUIRE(warning.string.find("one heating zone") != std::string::npos);
+}
+
+TEST_CASE("Pellet temperatures are compared with the recommended range", "[PelletZones]")
+{
+    using Zone = Print::PelletZone;
+    DynamicPrintConfig config = rrf_config();
+    config.set_deserialize_strict({
+        {"pellet_top_temperature_initial_layer", "180"}, {"pellet_top_temperature", "180"},
+        {"pellet_middle_temperature_initial_layer", "200"}, {"pellet_middle_temperature", "200"},
+        {"nozzle_temperature_initial_layer", "230"}, {"nozzle_temperature", "220"},
+        {"nozzle_temperature_range_low", "210"}, {"nozzle_temperature_range_high", "240"},
+    });
+    std::vector<std::pair<Zone, int>> expected;
+    SECTION("in the range, with colder zones above the nozzle") {}
+    SECTION("nozzle too hot on the first layer")
+    {
+        config.set_deserialize_strict({{"nozzle_temperature_initial_layer", "250"}});
+        expected = {{Zone::Nozzle, 250}};
+    }
+    SECTION("nozzle too cold")
+    {
+        config.set_deserialize_strict({{"nozzle_temperature", "205"}});
+        expected = {{Zone::Nozzle, 205}};
+    }
+    SECTION("upper zones too hot")
+    {
+        config.set_deserialize_strict({{"pellet_top_temperature", "241"}, {"pellet_middle_temperature", "242"}});
+        expected = {{Zone::Top, 241}, {Zone::Middle, 242}};
+    }
+    SECTION("the middle zone is not in use")
+    {
+        config.set_deserialize_strict({{"pellet_heating_zones", "2"}, {"pellet_middle_temperature", "300"}});
+    }
+    SECTION("no range")
+    {
+        config.set_deserialize_strict({{"nozzle_temperature_range_low", "0"}, {"nozzle_temperature_range_high", "0"}, {"nozzle_temperature", "400"}});
+    }
+    SECTION("filament printer")
+    {
+        config.set_deserialize_strict({{"pellet_modded_printer", "0"}, {"nozzle_temperature", "400"}});
+    }
+    Print print;
+    Model model;
+    init_print({TestMesh::cube_20x20x20}, print, model, config);
+    std::vector<std::pair<Zone, int>> found;
+    for (const Print::TemperatureIssue &issue : print.temperatures_out_of_recommended_range())
+        found.emplace_back(issue.zone, issue.temperature);
+    REQUIRE(found == expected);
 }

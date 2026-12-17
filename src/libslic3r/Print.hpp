@@ -933,6 +933,18 @@ public:
 
     // Returns an empty string if valid, otherwise returns an error message.
     StringObjectException validate(StringObjectException *warning = nullptr, Polygons* collison_polygons = nullptr, std::vector<std::pair<Polygon, float>>* height_polygons = nullptr) const override;
+
+    // Orca: temperatures of pellet extruders outside the recommended range of the material. They do not prevent slicing.
+    enum class PelletZone { Top, Middle, Nozzle };
+    struct TemperatureIssue
+    {
+        unsigned int filament_id;
+        PelletZone   zone;
+        int          temperature;
+        int          limit; // the maximum if the temperature is above it, else the minimum
+    };
+    std::vector<TemperatureIssue> temperatures_out_of_recommended_range() const;
+
     double              skirt_first_layer_height() const;
     Flow                brim_flow() const;
     Flow                skirt_flow() const;

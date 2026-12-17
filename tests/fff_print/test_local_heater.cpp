@@ -10,11 +10,13 @@
 #include <vector>
 
 #include "libslic3r/CustomGCode.hpp"
+#include "libslic3r/GCode/GCodeProcessor.hpp"
 #include "libslic3r/Model.hpp"
 #include "libslic3r/Print.hpp"
 #include "libslic3r/PrintConfig.hpp"
 
 #include "test_data.hpp"
+#include "test_utils.hpp"
 
 using namespace Slic3r;
 using namespace Slic3r::Test;
@@ -162,6 +164,47 @@ TEST_CASE("Local heater is only on for the layers selected in the preview", "[Lo
     }
     // The end of the range is only information for the project.
     REQUIRE(gcode.find("LOCAL_HEATER_END") == std::string::npos);
+}
+
+TEST_CASE("Local heater uses one value for all the layers selected in the preview", "[LocalHeater]")
+{
+    DynamicPrintConfig config = heater_config("power");
+    // The value of the first layer is hidden: it has no effect, even above the limit of the printer.
+    config.set_deserialize_strict({{"local_heater_layers", "selected"}, {"local_heater_power_initial_layer", "90"}, {"local_heater_max_power", "50"}});
+    REQUIRE(validate(config).empty());
+    const std::vector<std::string> targets = targets_by_layer(config, {{0.2, 2.0}});
+    REQUIRE(targets.size() == 100);
+    for (size_t layer = 1; layer <= targets.size(); ++layer) {
+        CAPTURE(layer);
+        REQUIRE(targets[layer - 1] == (layer <= 10 ? "S0.45" : "S0"));
+    }
+}
+
+TEST_CASE("Local heater target is known to the preview", "[LocalHeater]")
+{
+    const auto [mode, expected, value] = GENERATE(table<const char *, LocalHeaterMode, float>(
+        {{"off", lhmOff, 0.f}, {"power", lhmPower, 45.f}, {"temperature", lhmTemperature, 120.f}}));
+    CAPTURE(mode);
+    DynamicPrintConfig config = heater_config(mode);
+    // The preview does not depend on the G-code of the printer.
+    config.set_deserialize_strict({{"local_heater_gcode", "M999"}});
+    Print print;
+    init_and_process_print({TestMesh::cube_20x20x20}, print, config);
+    GCodeProcessorResult result;
+    ScopedTemporaryFile  file(".gcode");
+    print.export_gcode(file.string(), &result, nullptr);
+
+    REQUIRE(result.local_heater_mode == expected);
+    size_t first_layer = 0, other_layers = 0;
+    for (const auto &move : result.moves)
+        if (move.type == EMoveType::Extrude && move.extrusion_role != erCustom) {
+            const bool first = move.layer_id == 0;
+            ++(first ? first_layer : other_layers);
+            CAPTURE(move.layer_id);
+            REQUIRE(move.local_heater == (first ? 0.f : value));
+        }
+    REQUIRE(first_layer > 0);
+    REQUIRE(other_layers > 0);
 }
 
 TEST_CASE("Local heater stays off when no layer is selected in the preview", "[LocalHeater]")

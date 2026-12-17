@@ -4625,6 +4625,7 @@ struct Plater::priv
     }
 
     void process_validation_warning(StringObjectException const &warning) const;
+    void update_recommended_temperature_notification() const;
 
     bool background_processing_enabled() const {
 #ifdef SUPPORT_BACKGROUND_PROCESSING
@@ -7848,6 +7849,32 @@ void Plater::priv::update_print_volume_state()
     this->model.update_print_volume_state(build_volume);
 }
 
+void Plater::priv::update_recommended_temperature_notification() const
+{
+    std::string text;
+    if (printer_technology == ptFFF && !background_process.empty())
+        for (const Print::TemperatureIssue &issue : background_process.fff_print()->temperatures_out_of_recommended_range()) {
+            const std::vector<std::string> &names = wxGetApp().preset_bundle->filament_presets;
+            const std::string name = issue.filament_id < names.size() ? names[issue.filament_id] : std::to_string(issue.filament_id + 1);
+            if (!text.empty())
+                text += "\n";
+            switch (issue.zone) {
+            case Print::PelletZone::Top:
+                text += format(_u8L("%1%: the top zone is set to %2% °C, above the recommended maximum of %3% °C."), name, issue.temperature, issue.limit);
+                break;
+            case Print::PelletZone::Middle:
+                text += format(_u8L("%1%: the middle zone is set to %2% °C, above the recommended maximum of %3% °C."), name, issue.temperature, issue.limit);
+                break;
+            case Print::PelletZone::Nozzle:
+                text += issue.temperature > issue.limit ?
+                    format(_u8L("%1%: the nozzle is set to %2% °C, above the recommended maximum of %3% °C."), name, issue.temperature, issue.limit) :
+                    format(_u8L("%1%: the nozzle is set to %2% °C, below the recommended minimum of %3% °C."), name, issue.temperature, issue.limit);
+                break;
+            }
+        }
+    notification_manager->set_recommended_temperature_notification(text);
+}
+
 void Plater::priv::process_validation_warning(StringObjectException const &warning) const
 {
     if (warning.string.empty())
@@ -8085,6 +8112,7 @@ unsigned int Plater::priv::update_background_process(bool force_validation, bool
     if (invalidated != Print::APPLY_STATUS_UNCHANGED || background_process.empty()) {
         if (background_process.empty())
             process_validation_warning({});
+        update_recommended_temperature_notification();
         actualize_slicing_warnings(*this->background_process.current_print());
         actualize_object_warnings(*this->background_process.current_print());
         show_warning_dialog = false;

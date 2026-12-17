@@ -100,6 +100,8 @@ static std::string get_view_type_string(libvgcode::EViewType view_type)
 // ORCA: Add Pressure Advance visualization support
     else if (view_type == libvgcode::EViewType::PressureAdvance)
         return _u8L("Pressure Advance");
+    else if (view_type == libvgcode::EViewType::LocalHeater)
+        return _u8L("Local heater");
     return "";
 }
 
@@ -409,6 +411,9 @@ void GCodeViewer::SequentialView::Marker::render_position_window(const libvgcode
                 break;
             case libvgcode::EViewType::PressureAdvance:
                 sprintf(detail_buf, "%s%.4f", _u8L("PA: ").c_str(), vertex.pressure_advance);
+                break;
+            case libvgcode::EViewType::LocalHeater:
+                sprintf(detail_buf, "%s: %.0f", _u8L("Local heater").c_str(), vertex.local_heater);
                 break;
             default:
                 detail_buf[0] = '\0';
@@ -1091,6 +1096,9 @@ void GCodeViewer::update_by_mode(ConfigOptionMode mode)
     view_type_items.push_back(libvgcode::EViewType::Temperature);
 // ORCA: Add Pressure Advance visualization support
     view_type_items.push_back(libvgcode::EViewType::PressureAdvance);
+    // Orca: only for a G-code that uses the local heater. Last of the list, so that the other items keep their index.
+    if (m_local_heater_mode != lhmOff)
+        view_type_items.push_back(libvgcode::EViewType::LocalHeater);
     //if (mode == ConfigOptionMode::comDevelop) {
     //    view_type_items.push_back(EViewType::Tool);
     //}
@@ -1341,6 +1349,17 @@ void GCodeViewer::load_as_gcode(const GCodeProcessorResult& gcode_result, const 
 
     m_max_print_height = gcode_result.printable_height;
     m_z_offset = gcode_result.z_offset;
+
+    if (m_local_heater_mode != gcode_result.local_heater_mode) {
+        const bool was_shown = get_view_type() == libvgcode::EViewType::LocalHeater;
+        m_local_heater_mode  = gcode_result.local_heater_mode;
+        update_by_mode(m_user_mode);
+        if (was_shown && m_local_heater_mode == lhmOff) {
+            m_view_type_sel = std::distance(view_type_items.begin(),
+                                            std::find(view_type_items.begin(), view_type_items.end(), libvgcode::EViewType::FeatureType));
+            set_view_type(libvgcode::EViewType::FeatureType);
+        }
+    }
 
     // load_toolpaths(gcode_result, build_volume, exclude_bounding_box);
     
@@ -3707,6 +3726,9 @@ void GCodeViewer::render_legend(float &legend_height, int canvas_width, int canv
     case libvgcode::EViewType::Temperature:    { imgui.title(_u8L("Temperature (°C)")); break; }
 // ORCA: Add Pressure Advance visualization support
     case libvgcode::EViewType::PressureAdvance:{ imgui.title(_u8L("Pressure Advance")); break; }
+    case libvgcode::EViewType::LocalHeater:
+        // xgettext:no-c-format, no-boost-format
+        { imgui.title(m_local_heater_mode == lhmPower ? _u8L("Local heater (%)") : _u8L("Local heater (°C)")); break; }
     case libvgcode::EViewType::VolumetricFlowRate:
         { imgui.title(_u8L("Volumetric flow rate (mm³/s)")); break; }
     case libvgcode::EViewType::ActualVolumetricFlowRate:
@@ -3980,6 +4002,7 @@ void GCodeViewer::render_legend(float &legend_height, int canvas_width, int canv
     case libvgcode::EViewType::Temperature:              { append_range(m_viewer.get_color_range(libvgcode::EViewType::Temperature), 0); break; }
 // ORCA: Add Pressure Advance visualization support
     case libvgcode::EViewType::PressureAdvance:          { append_range(m_viewer.get_color_range(libvgcode::EViewType::PressureAdvance), 3); break; }
+    case libvgcode::EViewType::LocalHeater:              { append_range(m_viewer.get_color_range(libvgcode::EViewType::LocalHeater), 0); break; }
     case libvgcode::EViewType::LayerTimeLinear:          { append_range(m_viewer.get_color_range(libvgcode::EViewType::LayerTimeLinear), true); break; }
     case libvgcode::EViewType::LayerTimeLogarithmic:     { append_range(m_viewer.get_color_range(libvgcode::EViewType::LayerTimeLogarithmic), true); break; }
     case libvgcode::EViewType::VolumetricFlowRate:       { append_range(m_viewer.get_color_range(libvgcode::EViewType::VolumetricFlowRate), 2); break; }

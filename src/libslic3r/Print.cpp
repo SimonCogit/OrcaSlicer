@@ -1298,10 +1298,12 @@ StringObjectException Print::validate(StringObjectException *warning, Polygons* 
             if (mode != lhmOff && mode != filament_mode)
                 return {L("The filaments of this print use different modes of the local heater. Use the same mode for all of them.")};
             mode = filament_mode;
-            if (mode == lhmPower && std::max(m_config.local_heater_power_initial_layer.get_at(filament_id),
+            // The value of the first layer is not used with the layers selected in the preview.
+            const bool all_layers = m_config.local_heater_layers.get_at(filament_id) == lhlAll;
+            if (mode == lhmPower && std::max(all_layers ? m_config.local_heater_power_initial_layer.get_at(filament_id) : 0,
                                              m_config.local_heater_power.get_at(filament_id)) > m_config.local_heater_max_power.value)
                 return {L("The power of the local heater in the filament settings is above the maximum set for the printer.")};
-            if (mode == lhmTemperature && std::max(m_config.local_heater_temperature_initial_layer.get_at(filament_id),
+            if (mode == lhmTemperature && std::max(all_layers ? m_config.local_heater_temperature_initial_layer.get_at(filament_id) : 0,
                                                    m_config.local_heater_temperature.get_at(filament_id)) > m_config.local_heater_max_temperature.value)
                 return {L("The temperature of the local heater in the filament settings is above the maximum set for the printer.")};
         }
@@ -2015,6 +2017,34 @@ StringObjectException Print::validate(StringObjectException *warning, Polygons* 
         *warning               = warningtemp;
     }
     return {};
+}
+
+std::vector<Print::TemperatureIssue> Print::temperatures_out_of_recommended_range() const
+{
+    std::vector<TemperatureIssue> issues;
+    if (!m_config.pellet_modded_printer.value)
+        return issues;
+    const int zones = m_config.pellet_heating_zones.value;
+    for (unsigned int filament_id : this->extruders()) {
+        // 0 means that the limit is not set.
+        const int  low   = m_config.nozzle_temperature_range_low.get_at(filament_id);
+        const int  high  = m_config.nozzle_temperature_range_high.get_at(filament_id);
+        const auto check = [&issues, filament_id, low, high](PelletZone zone, int first_layer, int other_layers) {
+            const int hottest = std::max(first_layer, other_layers);
+            const int coldest = std::min(first_layer, other_layers);
+            if (high > 0 && hottest > high)
+                issues.push_back({filament_id, zone, hottest, high});
+            // The zones above the nozzle are colder on purpose.
+            else if (zone == PelletZone::Nozzle && low > 0 && coldest > 0 && coldest < low)
+                issues.push_back({filament_id, zone, coldest, low});
+        };
+        if (zones > 1)
+            check(PelletZone::Top, m_config.pellet_top_temperature_initial_layer.get_at(filament_id), m_config.pellet_top_temperature.get_at(filament_id));
+        if (zones > 2)
+            check(PelletZone::Middle, m_config.pellet_middle_temperature_initial_layer.get_at(filament_id), m_config.pellet_middle_temperature.get_at(filament_id));
+        check(PelletZone::Nozzle, m_config.nozzle_temperature_initial_layer.get_at(filament_id), m_config.nozzle_temperature.get_at(filament_id));
+    }
+    return issues;
 }
 
 #if 0

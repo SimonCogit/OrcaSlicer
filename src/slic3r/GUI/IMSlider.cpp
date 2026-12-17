@@ -1673,7 +1673,7 @@ void IMSlider::render_add_menu()
                 if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
                     show_tooltip(state == LocalHeaterState::Selectable ?
                         _u8L("Choose the layers on which the local heater is on.") :
-                        _u8L("In the filament settings, choose a mode for the local heater and set \"Heated layers\" to \"Selected in the preview\"."));
+                        _u8L("In the filament settings, choose a mode for the local heater and set \"Heated layers\" to \"Select in the preview\"."));
             }
 
             if (menu_item_with_icon(_u8L("Jump to Layer").c_str(), "")) {

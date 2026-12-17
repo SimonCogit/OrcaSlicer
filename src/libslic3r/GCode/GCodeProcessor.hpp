@@ -204,6 +204,8 @@ class Print;
             float acceleration{ 0.0f }; // mm/s^2
             // ORCA: Add Jerk visualization support
             float jerk{ 0.0f }; // mm/s
+            // Orca: target of the local heater, in the unit of GCodeProcessorResult::local_heater_mode
+            float local_heater{ 0.0f };
             std::array<float, static_cast<size_t>(PrintEstimatedStatistics::ETimeMode::Count)> time{ 0.0f, 0.0f }; // s
             float layer_duration{ 0.0f }; // s
             unsigned int layer_id{ 0 };
@@ -259,6 +261,8 @@ class Print;
         PrintEstimatedStatistics print_statistics;
         std::vector<CustomGCode::Item> custom_gcode_per_print_z;
         bool spiral_vase_mode;
+        // Orca: how the G-code uses the local heater
+        LocalHeaterMode local_heater_mode{ lhmOff };
         //BBS
         std::vector<SliceWarning> warnings;
         int nozzle_hrc;
@@ -299,6 +303,7 @@ class Print;
             print_statistics = other.print_statistics;
             custom_gcode_per_print_z = other.custom_gcode_per_print_z;
             spiral_vase_mode = other.spiral_vase_mode;
+            local_heater_mode = other.local_heater_mode;
             warnings = other.warnings;
             bed_type = other.bed_type;
             gcode_check_result = other.gcode_check_result;
@@ -372,6 +377,8 @@ class Print;
             Used_Filament_Length_Placeholder,
         };
 
+        // Orca: comment that precedes the target of the local heater in the G-code
+        static const std::string& local_heater_tag(LocalHeaterMode mode);
         static const std::string& reserved_tag(ETags tag) { return s_IsBBLPrinter ? Reserved_Tags[static_cast<unsigned char>(tag)] : Reserved_Tags_compatible[static_cast<unsigned char>(tag)]; }
         // checks the given gcode for reserved tags and returns true when finding the 1st (which is returned into found_tag) 
         static bool contains_reserved_tag(const std::string& gcode, std::string& found_tag);
@@ -820,6 +827,7 @@ class Print;
         float m_z_offset; // mm
 // ORCA: Add Pressure Advance visualization support
         float m_pressure_advance;
+        float m_local_heater{ 0.0f }; // percentage or Celsius degrees
         ExtrusionRole m_extrusion_role;
         std::vector<int> m_filament_maps;
         std::vector<unsigned char> m_last_filament_id;

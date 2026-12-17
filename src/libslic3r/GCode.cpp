@@ -7776,7 +7776,9 @@ std::string GCode::local_heater_gcode(bool start)
     config.set_key_value("local_heater_start", new ConfigOptionBool(start));
     config.set_key_value("local_heater_power_mode", new ConfigOptionBool(m_local_heater_mode == lhmPower));
     config.set_key_value("local_heater_target", new ConfigOptionInt(m_local_heater_target));
-    std::string gcode = this->placeholder_parser_process("local_heater_gcode", m_config.local_heater_gcode.value, filament_id, &config);
+    // The preview reads the target from this comment, because the G-code below depends on the printer.
+    std::string gcode = ";" + GCodeProcessor::local_heater_tag(m_local_heater_mode) + std::to_string(m_local_heater_target) + "\n";
+    gcode += this->placeholder_parser_process("local_heater_gcode", m_config.local_heater_gcode.value, filament_id, &config);
     check_add_eol(gcode);
     return gcode;
 }
@@ -7796,6 +7798,8 @@ std::string GCode::set_local_heater(unsigned int filament_id, bool first_layer)
         return {};
     // A filament or a layer that does not use the heater turns it off.
     int target = 0;
+    // The layers selected in the preview all use the same value.
+    first_layer = first_layer && m_config.local_heater_layers.get_at(filament_id) == lhlAll;
     if (m_config.local_heater_mode.get_at(filament_id) == m_local_heater_mode &&
         (m_config.local_heater_layers.get_at(filament_id) == lhlAll || m_local_heater_layer_selected)) {
         if (m_local_heater_mode == lhmPower)

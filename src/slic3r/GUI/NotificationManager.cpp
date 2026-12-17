@@ -2071,6 +2071,14 @@ void NotificationManager::push_plater_error_notification(const std::string& text
 	push_notification_data({ NotificationType::PlaterError, NotificationLevel::ErrorNotificationLevel, 0,  _u8L("Error:") + "\n" + text }, 0);
 }
 
+void NotificationManager::set_recommended_temperature_notification(const std::string& text)
+{
+	if (text.empty())
+		close_notification_of_type(NotificationType::RecommendedTemperature);
+	else
+		push_notification_data({ NotificationType::RecommendedTemperature, NotificationLevel::ErrorNotificationLevel, 0, text }, 0);
+}
+
 void NotificationManager::close_plater_error_notification(const std::string& text)
 {
 	for (std::unique_ptr<PopNotification> &notification : m_pop_notifications) {

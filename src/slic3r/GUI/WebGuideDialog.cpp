@@ -116,7 +116,7 @@ GuideFrame::GuideFrame(GUI_App *pGUI, long style)
     // INI
     m_SectionName = "firstguide";
     PrivacyUse    = false;
-    StealthMode   = false;
+    StealthMode   = pGUI->app_config->get_bool("stealth_mode");
     InstallNetplugin = false;
 
     m_MainPtr = pGUI;

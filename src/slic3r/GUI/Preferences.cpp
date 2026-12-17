@@ -1047,6 +1047,9 @@ wxBoxSizer *PreferencesDialog::create_item_checkbox(wxString title, wxString too
             if (enabled) wxGetApp().on_stealth_mode_enter();
             if (m_sync_user_preset_checkbox) m_sync_user_preset_checkbox->Enable(!enabled);
             if (m_bambu_cloud_checkbox)      m_bambu_cloud_checkbox->Enable(!enabled);
+            // The home page hides the login panel in stealth mode.
+            if (wxGetApp().mainframe && wxGetApp().mainframe->m_webview)
+                wxGetApp().mainframe->m_webview->SendCloudProvidersInfo();
         }
         else if (param == "hide_login_side_panel") {
             if (wxGetApp().mainframe && wxGetApp().mainframe->m_webview) {

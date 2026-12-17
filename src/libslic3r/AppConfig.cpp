@@ -370,8 +370,16 @@ void AppConfig::set_defaults()
     }
 
     // Orca
+    // This build works offline by default. Applied once, also to an existing configuration: these settings can be changed
+    // again in the preferences.
+    if (get("offline_defaults_applied").empty()) {
+        set_bool("offline_defaults_applied", true);
+        set_bool("stealth_mode", true);
+        set_bool("installed_networking", false);
+        remove_cloud_provider("bbl");
+    }
     if (get("stealth_mode").empty()) {
-        set_bool("stealth_mode", false);
+        set_bool("stealth_mode", true);
     }
     if (get("hide_login_side_panel").empty()) {
         set_bool("hide_login_side_panel", false);
@@ -658,6 +666,9 @@ static bool verify_config_file_checksum(boost::nowide::ifstream &ifs)
 std::string AppConfig::load()
 {
     json j;
+
+    // The constructor has set the defaults. Only the file tells if the offline defaults were applied to this configuration.
+    erase("app", "offline_defaults_applied");
 
     // 1) Read the complete config file into a boost::property_tree.
     namespace pt = boost::property_tree;
